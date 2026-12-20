@@ -33,6 +33,10 @@ impl Mean {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Summary {
+    pub peak_up: Option<f64>,
+    pub peak_down: Option<f64>,
+    pub busy_retries: u32,
+    pub paging_pressure: u32,
     cpu: Mean,
     core: Mean,
     gpu: Mean,
@@ -45,6 +49,17 @@ pub struct Summary {
 }
 impl Summary {
     pub fn add(&mut self, s: Sample) {
+        for (peak, rate) in [(&mut self.peak_up, s.up), (&mut self.peak_down, s.down)] {
+            if let Some(v) = rate.filter(|v| v.is_finite() && *v >= 0.) {
+                *peak = Some(peak.unwrap_or_default().max(v));
+            }
+        }
+        if s.up.is_some_and(|x| x >= 1.) && s.retry.is_some_and(|x| x >= 1.) {
+            self.busy_retries += 1
+        }
+        if s.ram.is_some_and(|x| x >= 90.) && s.pages.is_some_and(|x| x >= 50.) {
+            self.paging_pressure += 1
+        }
         self.cpu.add(s.cpu);
         self.core.add(s.core);
         self.gpu.add(s.gpu);
@@ -289,4 +304,45 @@ fn advice_requires_multiple_valid_samples() {
     assert_eq!(s.advice(60., 50., 120.).0, "Rendering may be limiting FPS");
     assert_eq!(s.advice(60., 20., 120.).0, "Check frame pacing first");
     assert!(s.average().vram.is_none());
+}
+
+#[test]
+fn bursts_require_concurrent_evidence() {
+    let mut s: Summary = serde_json::from_str("{}").unwrap();
+    s.add(Sample {
+        up: Some(5.),
+        ram: Some(98.),
+        ..Default::default()
+    });
+    s.add(Sample {
+        retry: Some(4.),
+        pages: Some(80.),
+        ..Default::default()
+    });
+    assert_eq!((s.busy_retries, s.paging_pressure), (0, 0));
+    s.add(Sample {
+        retry: Some(3.),
+        up: Some(2.),
+        pages: Some(52.),
+        ram: Some(91.),
+        ..Default::default()
+    });
+    assert_eq!((s.busy_retries, s.paging_pressure), (1, 1));
+    assert_eq!(s.peak_up, Some(5.));
+    assert_eq!(s.peak_down, None);
+}
+
+#[cfg(all(windows, test))]
+#[test]
+fn sample_windows_network_and_memory() {
+    if std::env::var_os("GITHUB_ACTIONS").is_none() {
+        return;
+    }
+    let q = win::Query::new().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+    let s = q.sample(std::process::id());
+    assert!(
+        s.up.is_some() && s.down.is_some() && s.retry.is_some() && s.pages.is_some(),
+        "{s:?}"
+    );
 }

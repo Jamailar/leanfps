@@ -89,6 +89,11 @@ fn compare_runs(ui: &mut Ui, b: &Record, r: &Record) {
         };
         ui.label(format!("{name}    {a:.1} → {z:.1}{change}"));
     }
+    if let (Some(a), Some(z)) = (b.summary.average().retry, r.summary.average().retry) {
+        ui.small(format!(
+            "PC TCPv4 retries/s  {a:.1} → {z:.1} · Match background transfers and check ping in-game."
+        ));
+    }
     ui.small("Check the same scene, game settings, driver and frame cap. This comparison cannot isolate every change.");
 }
 
@@ -260,6 +265,15 @@ impl App {
             ui.strong("Average load");
             let avg = r.summary.average();
             metrics(ui, avg);
+            if let (Some(up), Some(down)) = (r.summary.peak_up, r.summary.peak_down) {
+                ui.small(format!("Peak samples · ↓ {down:.1}   ↑ {up:.1} Mbps"));
+            }
+            if r.summary.busy_retries > 0 {
+                ui.label(format!(
+                    "{} samples with upload ≥1 Mbps and TCP retries ≥1/s. Compare under the same network load.",
+                    r.summary.busy_retries
+                ));
+            }
             if avg.retry.is_some_and(|n| n >= 1.) {
                 ui.label(
                     "Repeated TCP retries. Compare with downloads paused and a wired connection. Check in-game latency separately.",
@@ -271,7 +285,7 @@ impl App {
             if r.upload_limit > 0 {
                 ui.label(format!("Cloud upload policy · {} Mbps per app", r.upload_limit));
             }
-            if avg.ram.unwrap_or_default() >= 90. && avg.pages.unwrap_or_default() > 50. {
+            if r.summary.paging_pressure >= 3 {
                 ui.label(
                     "High memory use and disk page reads. Close unused tabs and repeat the same area before lowering texture quality.",
                 );

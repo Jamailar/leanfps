@@ -127,8 +127,8 @@ More on the [safety page](https://leanfps.com/safety/).
   `session.json`) and is retried by the next start or **Restore all**. A journal file that
   can't be read is moved aside as `*.corrupt-<time>`, never overwritten.
 - **Exact restore.** Registry values of any type are restored byte for byte.
-- **No files, no drives.** LeanFPS never deletes or edits user files. It only writes its own
-  JSON files in its data folder. No disk cleanup, no driver or service changes.
+- **Game configuration changes require confirmation.** Preview supported values before applying.
+  No disk cleanup, game binary edits, driver changes or service changes.
 - **No freezes.** Priority goes up to High at most, never Realtime. Windows processes
   (`dwm.exe`, `csrss.exe`, `audiodg.exe`, `explorer.exe`, ...) are never slowed down; the
   catalog is rejected if it lists one. Mouse changes live in memory only, so a reboot always

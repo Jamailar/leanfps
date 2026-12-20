@@ -21,6 +21,7 @@ pub struct SessionView {
     pub applied: Vec<Applied>,
     pub started: Instant,
     pub network: &'static str,
+    pub game_profile: bool,
     pub bursts: u32,
     pub purges: u32,
     pub trial: bool,
@@ -203,7 +204,11 @@ impl Watcher {
             let s = current.take().unwrap();
             *monitor = None;
             self.finish_capture(&s, capture.take());
-            let errs = s.end(&*self.pf, &self.store);
+            let mut errs = s.end(&*self.pf, &self.store);
+            let cfg = self.config.lock().unwrap().clone();
+            if !cfg.enabled() || cfg.tier() == crate::config::Tier::Free {
+                errs.extend(crate::profiles::restore(&*self.pf, &self.store));
+            }
             self.update(|sh| {
                 sh.session = None;
                 sh.notices.extend(errs);
@@ -263,8 +268,8 @@ impl Watcher {
         );
         if cfg_snapshot.enabled() && cfg_snapshot.tier() != crate::config::Tier::Free {
             s.network = crate::network::Guard::start(cfg_snapshot.cloud_mbps);
-            s.game_profile = crate::profiles::active(&self.store, &crate::platform::file_name_lower(&game.exe_path));
         }
+        s.game_profile = crate::profiles::active(&self.store, &crate::platform::file_name_lower(&game.exe_path));
         if trial {
             s.trial_number = Some(cfg_snapshot.sessions_played + 1);
             cfg_snapshot.event("trial-start");
@@ -290,6 +295,7 @@ impl Watcher {
             applied: s.applied.clone(),
             started: s.started,
             network: s.network.state,
+            game_profile: s.game_profile,
             bursts: 0,
             purges: 0,
             trial,
@@ -369,7 +375,9 @@ impl Watcher {
             .map(|d| d.as_secs())
             .unwrap_or(0)
             .saturating_sub(s.started.elapsed().as_secs());
-        let ok = s.applied.iter().filter(|a| a.active).count();
+        let ok = s.applied.iter().filter(|a| a.active).count()
+            + usize::from(s.game_profile)
+            + usize::from(s.network.state.contains("policies active"));
         let mut record = crate::frames::Record::from_stats(&exe, &s.game.name, started, &stats, ok);
         let mut history: Vec<crate::frames::Record> = self.store.load(HISTORY).unwrap_or_default();
         let usual = crate::frames::usual(&history, &exe);
@@ -391,7 +399,7 @@ impl Watcher {
             .as_ref()
             .map(|h| h.gpu_name.clone())
             .unwrap_or_default();
-        if s.context == crate::performance::context(&s.game.exe_path, &gpu) {
+        if !(s.baseline && s.game_profile) && s.context == crate::performance::context(&s.game.exe_path, &gpu) {
             record.context = s.context.clone();
         }
         let before = record.reference(&history).cloned();
