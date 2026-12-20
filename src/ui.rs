@@ -782,6 +782,12 @@ impl App {
                     });
                 });
                 let last = self.shared.lock().unwrap().last_game.clone();
+                if last.is_none() {
+                    let missed = self.shared.lock().unwrap().missing_trial;
+                    if let Some(n) = missed {
+                        ui.label(format!("Trial {n}/3 · Too few frames to compare. Free measurement remains available."));
+                    }
+                }
                 if let Some(last) = last {
                     let r = &last.record;
                     ui.add_space(10.0);
@@ -797,7 +803,7 @@ impl App {
                     }
                     if let Some(n) = last.trial_number {
                         ui.strong(format!("Pro trial · {n} of {}", crate::config::TRIAL_SESSIONS));
-                        if n == crate::config::TRIAL_SESSIONS {
+                        if n == crate::config::TRIAL_SESSIONS && self.config.lock().unwrap().tier() == Tier::Free {
                             ui.label("Trial complete. Free settings stay available. Keep game profiles and Pro tweaks for $19 once.");
                             if primary_button(ui, "Unlock Pro · $19").clicked() {
                                 self.config.lock().unwrap().event("upgrade-click");

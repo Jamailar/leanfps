@@ -2,7 +2,7 @@
 //! and ends it when the game exits. Cheap: one foreground check every 2 seconds.
 
 use crate::catalog::Catalog;
-use crate::config::{Config, Tier};
+use crate::config::Config;
 use crate::games::library::Installed;
 use crate::games::{classify, GameDb, GameInfo, SteamGenres, Verdict};
 use crate::platform::{Icon, Platform};
@@ -55,6 +55,7 @@ pub struct Shared {
     /// A windowed 3D app that may be a game; the UI asks the user.
     pub candidate: Option<GameInfo>,
     pub last_game: Option<LastGame>,
+    pub missing_trial: Option<u32>,
     /// Problems the user should see (e.g. leftovers that could not be restored).
     pub notices: Vec<String>,
     /// Bumped whenever something changes, so the UI knows to redraw.
@@ -154,13 +155,13 @@ impl Watcher {
         if judged.is_some_and(|(pid, at)| pid == fg.pid && at.elapsed() < Duration::from_secs(10)) {
             return;
         }
-        let (verdict, trial) = {
+        let verdict = {
             let cfg = self.config.lock().unwrap();
             let shared = self.shared.lock().unwrap();
             let pf = &self.pf;
             let pid = fg.pid;
             let v = classify(&fg.exe_path, fg.fullscreen, fg.coverage, &|| pf.uses_graphics_api(pid), &self.db, &self.tags, &shared.installed, &cfg.prefs());
-            (v, !cfg.paused && matches!(cfg.tier(), Tier::Trial { .. }))
+            v
         };
         let game = match verdict {
             Verdict::Game(g) => g,
@@ -181,6 +182,7 @@ impl Watcher {
             self.update(|sh| sh.candidate = None);
         }
         let cfg_snapshot = self.config.lock().unwrap().clone();
+        let trial = cfg_snapshot.counts_for_trial();
         let mut s = Session::start(&*self.pf, &self.catalog, &cfg_snapshot, &self.store, &mut self.per_game.lock().unwrap(), game.clone(), fg.pid);
         if trial && *counted != Some(fg.pid) {
             *counted = Some(fg.pid);
@@ -236,7 +238,11 @@ impl Watcher {
             let cfg = self.config.lock().unwrap();
             cfg.event(if s.trial_number == Some(crate::config::TRIAL_SESSIONS) { "trial-third-end" } else { "trial-end" });
         }
-        let Some(c) = capture else { return };
+        let unavailable = || self.update(|sh| {
+            sh.last_game = None;
+            sh.missing_trial = s.trial_number;
+        });
+        let Some(c) = capture else { return unavailable() };
         #[cfg(windows)]
         let stats = c.finish();
         #[cfg(not(windows))]
@@ -245,7 +251,7 @@ impl Watcher {
             crate::frames::FrameStats::default()
         };
         if stats.frames < 600 {
-            return;
+            return unavailable();
         }
         let exe = crate::platform::file_name_lower(&s.game.exe_path);
         let started = std::time::SystemTime::now()

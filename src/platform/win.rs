@@ -863,7 +863,10 @@ pub fn https_post_json(url: &str, body: &str) -> Result<(u16, String), String> {
             WinHttpOpenRequest(connect.0, &HSTRING::from("POST"), &HSTRING::from(path), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), WINHTTP_FLAG_SECURE),
             "request",
         )?;
-        let headers: Vec<u16> = "Content-Type: application/json\r\nAccept: application/json\r\n".encode_utf16().collect();
+        let mut headers: Vec<u16> = "Content-Type: application/json\r\nAccept: application/json\r\n".encode_utf16().collect();
+        if url == format!("{}/analytics/collect", crate::license::API_BASE) {
+            headers.extend("Origin: https://leanfps.com\r\n".encode_utf16());
+        }
         let data = body.as_bytes();
         WinHttpSendRequest(request.0, Some(&headers), Some(data.as_ptr() as *const c_void), data.len() as u32, data.len() as u32, 0)
             .map_err(|e| format!("could not reach the server ({})", e.code().0))?;

@@ -94,6 +94,10 @@ impl Config {
         crate::games::Prefs { genres: self.user_genres.clone(), confirmed: self.confirmed_games.clone(), rejected: self.not_games.clone() }
     }
 
+    pub fn counts_for_trial(&self) -> bool {
+        !self.paused && matches!(self.tier(), Tier::Trial { .. })
+    }
+
     pub fn tier(&self) -> Tier {
         if self.pro {
             Tier::Pro
@@ -168,4 +172,15 @@ impl Config {
 
     #[cfg(not(windows))]
     pub fn event(&self, _: &'static str) {}
+}
+
+#[test]
+fn paused_run_preserves_the_last_trial() {
+    let mut cfg = Config { paused: true, sessions_played: TRIAL_SESSIONS - 1, ..Config::default() };
+    assert!(!cfg.counts_for_trial());
+    assert!(!cfg.usage_events);
+    cfg.paused = false;
+    assert!(cfg.counts_for_trial());
+    cfg.sessions_played += 1;
+    assert!(!cfg.counts_for_trial());
 }
