@@ -8,6 +8,8 @@ mod games;
 mod license;
 mod pergame;
 mod performance;
+mod profiles;
+mod network;
 mod platform;
 mod readiness;
 mod selftest;
@@ -57,7 +59,8 @@ fn main() {
 fn restore_all() -> i32 {
     let pf: Arc<dyn platform::Platform> = Arc::from(platform::native());
     let store = store::Store::default_location();
-    let session_errs = session::recover(&*pf, &store);
+    let mut session_errs = session::recover(&*pf, &store);
+    session_errs.extend(profiles::restore(&*pf,&store));
     let mut engine = engine::Engine::new(catalog::Catalog::builtin(), pf, store.clone());
     #[cfg(windows)]
     {

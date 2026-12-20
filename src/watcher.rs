@@ -20,6 +20,9 @@ pub struct SessionView {
     pub icon: Option<Icon>,
     pub applied: Vec<Applied>,
     pub started: Instant,
+    pub network: &'static str,
+    pub game_profile: bool,
+    pub bursts: u32,
     pub purges: u32,
     pub trial: bool,
     pub sample: crate::performance::Sample,
@@ -94,12 +97,14 @@ impl Watcher {
         let mut errs = session::recover(&*self.pf, &self.store);
         let cfg = self.config.lock().unwrap().clone();
         if !cfg.enabled() || cfg.tier() == crate::config::Tier::Free {
+            errs.extend(crate::profiles::restore(&*self.pf, &self.store));
             errs.extend(self.per_game.lock().unwrap().revert_all(&*self.pf));
         }
         self.update(|s| {
             s.reconcile = true;
             s.history = history;
-            s.notices.extend(errs.into_iter().map(|e| format!("Could not restore after last crash: {e}")));
+            s.notices
+                .extend(errs.into_iter().map(|e| format!("Could not restore after last crash: {e}")));
         });
         let mut current: Option<Session> = None;
         let mut capture: Option<Capture> = None;
@@ -133,6 +138,7 @@ impl Watcher {
                 let cfg = self.config.lock().unwrap().clone();
                 let mut pg = self.per_game.lock().unwrap();
                 if !cfg.enabled() || cfg.tier() == crate::config::Tier::Free {
+                    errs.extend(crate::profiles::restore(&*self.pf, &self.store));
                     errs.extend(pg.revert_all(&*self.pf));
                 } else {
                     for t in &self.catalog.tweak {
@@ -179,8 +185,15 @@ impl Watcher {
                 s.summary.add(sample);
                 let n = s.purges;
                 let fps = capture.as_ref().map(capture_fps);
+                let issue = s.observe(&*self.pf, &self.store, sample, fps.map_or(0, |f| f.stutters)).err();
                 self.update(|sh| {
+                    if let Some(e) = issue {
+                        sh.notices.push(e);
+                    }
                     if let Some(v) = sh.session.as_mut() {
+                        v.network = s.network.state;
+                        v.bursts = s.bursts;
+                        v.applied = s.applied.clone();
                         v.sample = sample;
                         v.purges = n;
                         v.fps = fps;
@@ -191,7 +204,11 @@ impl Watcher {
             let s = current.take().unwrap();
             *monitor = None;
             self.finish_capture(&s, capture.take());
-            let errs = s.end(&*self.pf, &self.store);
+            let mut errs = s.end(&*self.pf, &self.store);
+            let cfg = self.config.lock().unwrap().clone();
+            if !cfg.enabled() || cfg.tier() == crate::config::Tier::Free {
+                errs.extend(crate::profiles::restore(&*self.pf, &self.store));
+            }
             self.update(|sh| {
                 sh.session = None;
                 sh.notices.extend(errs);
@@ -249,11 +266,22 @@ impl Watcher {
             game.clone(),
             fg.pid,
         );
+        if cfg_snapshot.enabled() && cfg_snapshot.tier() != crate::config::Tier::Free {
+            s.network = crate::network::Guard::start(cfg_snapshot.cloud_mbps);
+        }
+        s.game_profile = crate::profiles::active(&self.store, &crate::platform::file_name_lower(&game.exe_path));
         if trial {
             s.trial_number = Some(cfg_snapshot.sessions_played + 1);
             cfg_snapshot.event("trial-start");
         }
-        let gpu = self.shared.lock().unwrap().hardware.as_ref().map(|h| h.gpu_name.clone()).unwrap_or_default();
+        let gpu = self
+            .shared
+            .lock()
+            .unwrap()
+            .hardware
+            .as_ref()
+            .map(|h| h.gpu_name.clone())
+            .unwrap_or_default();
         s.context = crate::performance::context(&game.exe_path, &gpu);
         let icon = self.pf.exe_icon(&game.exe_path, 64);
         *capture = start_capture(fg.pid);
@@ -266,6 +294,9 @@ impl Watcher {
             icon,
             applied: s.applied.clone(),
             started: s.started,
+            network: s.network.state,
+            game_profile: s.game_profile,
+            bursts: 0,
             purges: 0,
             trial,
             fps,
@@ -344,15 +375,31 @@ impl Watcher {
             .map(|d| d.as_secs())
             .unwrap_or(0)
             .saturating_sub(s.started.elapsed().as_secs());
-        let ok = s.applied.iter().filter(|a| a.active).count();
+        let ok = s.applied.iter().filter(|a| a.active).count()
+            + usize::from(s.game_profile)
+            + usize::from(s.network.state.contains("policies active"));
         let mut record = crate::frames::Record::from_stats(&exe, &s.game.name, started, &stats, ok);
         let mut history: Vec<crate::frames::Record> = self.store.load(HISTORY).unwrap_or_default();
         let usual = crate::frames::usual(&history, &exe);
         record.baseline = s.baseline;
         record.preset = s.preset.clone();
         record.summary = s.summary;
-        let gpu = self.shared.lock().unwrap().hardware.as_ref().map(|h| h.gpu_name.clone()).unwrap_or_default();
-        if s.context == crate::performance::context(&s.game.exe_path, &gpu) {
+        record.bursts = s.bursts;
+        record.quieted = s.quieted;
+        record.purges = s.purges;
+        record.game_profile = s.game_profile;
+        if s.network.state.contains("policies active") {
+            record.upload_limit = self.config.lock().unwrap().cloud_mbps;
+        }
+        let gpu = self
+            .shared
+            .lock()
+            .unwrap()
+            .hardware
+            .as_ref()
+            .map(|h| h.gpu_name.clone())
+            .unwrap_or_default();
+        if !(s.baseline && s.game_profile) && s.context == crate::performance::context(&s.game.exe_path, &gpu) {
             record.context = s.context.clone();
         }
         let before = record.reference(&history).cloned();
@@ -386,6 +433,7 @@ impl Watcher {
         }
         let expired = charged == Some(crate::config::TRIAL_SESSIONS);
         if expired {
+            errors.extend(crate::profiles::restore(&*self.pf, &self.store));
             errors.extend(self.per_game.lock().unwrap().revert_all(&*self.pf));
         }
         self.update(|sh| {
@@ -428,7 +476,13 @@ pub fn scan_installed() -> Vec<Installed> {
                 }
             }
         }
-        crate::games::library::scan(win::steam_root().as_deref(), win::epic_manifests().as_deref(), &uninstall, &ubisoft, &rockstar)
+        crate::games::library::scan(
+            win::steam_root().as_deref(),
+            win::epic_manifests().as_deref(),
+            &uninstall,
+            &ubisoft,
+            &rockstar,
+        )
     }
     #[cfg(not(windows))]
     {

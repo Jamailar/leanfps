@@ -902,6 +902,9 @@ impl App {
             }
             if s.trial {ui.small("Pro trial · counts after 5 measured min with an active Pro change");}
             reports::metrics(ui,s.sample);
+            if s.game_profile {ui.small("Saved game settings detected");}
+            if !s.network.is_empty(){ui.small(s.network);}
+            if s.bursts>0{ui.small(format!("{} intervals with repeated stutters",s.bursts));}
             if let Some(f) = s.fps.filter(|f| f.frames > 0) {
                 ui.add_space(10.0);
                 stats(ui, &[(format!("{:.0}", f.live), "FPS now"), (format!("{:.0}", f.avg), "Average"), (format!("{:.0}", f.low1), "1% low")]);
@@ -918,7 +921,7 @@ impl App {
             ui.add_space(10.0);
             hairline(ui);
             ui.add_space(8.0);
-            let ok = s.applied.iter().filter(|a| a.active).count();
+            let ok = s.applied.iter().filter(|a| a.active).count()+usize::from(s.game_profile)+usize::from(s.network.contains("policies active"));
             let genre_items: Vec<_> = s.applied.iter().filter(|a| a.genre_specific).collect();
             let general: Vec<_> = s.applied.iter().filter(|a| !a.genre_specific).collect();
             ui.horizontal(|ui| {
@@ -1477,6 +1480,7 @@ impl eframe::App for App {
                 if self.reports.tab==1 {self.performance_page(ui,has_session);return;}
                 if self.reports.tab==2 {self.games_page(ui,&cat,&cfg);return;}
                 if self.reports.tab==3 {
+                    self.network_panel(ui,&cfg,has_session);
                     self.updates(ui);
                     self.usage_choice(ui);
                     let mut notify=cfg.report_notifications;

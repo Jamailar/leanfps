@@ -4,6 +4,7 @@ use std::sync::mpsc::Receiver;
 
 #[derive(Default)]
 pub(super) struct Reports {
+    pub preview: Option<(usize, bool, String)>,
     pub tab: usize,
     pub last: u64,
     pub target: u32,
@@ -26,45 +27,36 @@ pub(super) enum Test {
 
 pub(super) fn metrics(ui: &mut Ui, s: Sample) {
     let pct = |v: Option<f64>| v.map(|n| format!("{n:.0}%")).unwrap_or_else(|| "—".into());
-    let memory = s
-        .vram
-        .map(|v| format!("{:.1} GB", v / 1024.))
-        .unwrap_or_else(|| "—".into());
+    let memory = s.vram.map(|v| format!("{:.1} GB", v / 1024.)).unwrap_or_else(|| "—".into());
     ui.label(format!(
         "CPU {}   ·   Busiest core {}   ·   RAM {}",
         pct(s.cpu),
         pct(s.core),
         pct(s.ram)
     ));
+    ui.label(format!("Game 3D {}   ·   Dedicated VRAM {memory}", pct(s.gpu)));
+    let rate = |n: Option<f64>| n.map(|v| format!("{v:.1}")).unwrap_or_else(|| "—".into());
     ui.label(format!(
-        "Game 3D {}   ·   Dedicated VRAM {memory}",
-        pct(s.gpu)
+        "PC network · ↓ {}   ↑ {} Mbps · TCPv4 retries/s {}",
+        rate(s.down),
+        rate(s.up),
+        rate(s.retry)
     ));
+    ui.small("Busiest adapters. Retries are system-wide, not game ping or UDP loss.");
 }
 
 fn chart(ui: &mut Ui, records: &[Record], exe: &str) {
-    let mut recent: Vec<_> = records
-        .iter()
-        .rev()
-        .filter(|r| r.exe == exe)
-        .take(12)
-        .collect();
+    let mut recent: Vec<_> = records.iter().rev().filter(|r| r.exe == exe).take(12).collect();
     if recent.len() < 2 {
         return;
     }
     recent.reverse();
     let p = pal(ui);
-    ui.small(format!(
-        "Last {} runs  ·  Average / 1% low  ·  newest right",
-        recent.len()
-    ));
+    ui.small(format!("Last {} runs  ·  Average / 1% low  ·  newest right", recent.len()));
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 80.), Sense::hover());
     ui.painter().rect_filled(rect, 8, p.well);
     let area = rect.shrink(10.);
-    let top = recent
-        .iter()
-        .map(|r| r.avg_fps.max(r.low1_fps))
-        .fold(1., f64::max);
+    let top = recent.iter().map(|r| r.avg_fps.max(r.low1_fps)).fold(1., f64::max);
     for (low, color) in [(false, p.accent_text), (true, p.pro)] {
         let mut last = None;
         for (i, r) in recent.iter().enumerate() {
@@ -74,8 +66,7 @@ fn chart(ui: &mut Ui, records: &[Record], exe: &str) {
                 area.bottom() - area.height() * (fps / top) as f32,
             );
             if let Some(a) = last {
-                ui.painter()
-                    .line_segment([a, point], Stroke::new(1.7, color));
+                ui.painter().line_segment([a, point], Stroke::new(1.7, color));
             }
             ui.painter().circle_filled(point, 2.7, color);
             last = Some(point);
@@ -98,6 +89,11 @@ fn compare_runs(ui: &mut Ui, b: &Record, r: &Record) {
         };
         ui.label(format!("{name}    {a:.1} → {z:.1}{change}"));
     }
+    if let (Some(a), Some(z)) = (b.summary.average().retry, r.summary.average().retry) {
+        ui.small(format!(
+            "PC TCPv4 retries/s  {a:.1} → {z:.1} · Match background transfers and check ping in-game."
+        ));
+    }
     ui.small("Check the same scene, game settings, driver and frame cap. This comparison cannot isolate every change.");
 }
 
@@ -117,8 +113,7 @@ fn elapsed(t: u64) -> String {
 
 impl App {
     pub(super) fn navigation(&mut self, ui: &mut Ui) {
-        let tabs = ["Home", "Performance", "Games", "Settings"]
-            .map(|title| (title.to_string(), title.to_string(), title.to_string()));
+        let tabs = ["Home", "Performance", "Games", "Settings"].map(|title| (title.to_string(), title.to_string(), title.to_string()));
         if let Some(tab) = segmented(ui, &tabs, &tabs[self.reports.tab].0) {
             self.reports.tab = tabs.iter().position(|t| t.0 == tab).unwrap_or(0);
         }
@@ -145,10 +140,7 @@ impl App {
             Test::Baseline if r.baseline && r.minutes >= 1. && !r.context.is_empty() => {
                 self.reports.test = Test::Repeat(r.clone());
                 self.set_paused(false);
-                message = format!(
-                    "{} baseline saved. Replay the same scene with optimization on.",
-                    r.name
-                );
+                message = format!("{} baseline saved. Replay the same scene with optimization on.", r.name);
             }
             Test::Repeat(b) if r.reference(std::slice::from_ref(b)).is_some() => {
                 self.reports.test = Test::Idle;
@@ -167,6 +159,9 @@ impl App {
                 return;
             }
             ui.small("Guided test · Pause for one run, then automatically re-enable your preset. Use the same scene twice.");
+            if crate::profiles::GAMES.iter().any(|g| g.saved(&self.store)) {
+                ui.small("Starting restores game settings. Reapply the desired profile in Games after the baseline.");
+            }
             if primary_button(ui, "Start performance test").clicked() {
                 self.reports.test = Test::Restoring;
                 self.set_paused(true);
@@ -187,9 +182,7 @@ impl App {
                 _ => {}
             }
             ui.label("Play for 60+ seconds and at least 600 frames. Exit the game. Use the same PC, power source, desktop resolution and game settings within 24 hours.");
-            ui.small(
-                "Do not change settings mid-run. A reboot-dependent change needs a separate test.",
-            );
+            ui.small("Do not change settings mid-run. A reboot-dependent change needs a separate test.");
             if ghost_button(ui, "Cancel test").clicked() {
                 let resume = matches!(self.reports.test, Test::Baseline | Test::Restoring);
                 self.reports.test = Test::Idle;
@@ -203,11 +196,7 @@ impl App {
     pub(super) fn performance_page(&mut self, ui: &mut Ui, playing: bool) {
         let (hw, live, history) = {
             let sh = self.shared.lock().unwrap();
-            (
-                sh.hardware.clone(),
-                sh.session.as_ref().map(|v| v.sample),
-                sh.history.clone(),
-            )
+            (sh.hardware.clone(), sh.session.as_ref().map(|v| v.sample), sh.history.clone())
         };
         if let Some(hw) = hw {
             card(ui, |ui| {
@@ -233,12 +222,8 @@ impl App {
             ui.label("Play a detected game and exit to see a report. Short captures under 600 frames are discarded.");
             return;
         }
-        let matches = |r: &&Record| {
-            self.reports.filter.is_empty()
-                || r.name
-                    .to_lowercase()
-                    .contains(&self.reports.filter.to_lowercase())
-        };
+        let matches =
+            |r: &&Record| self.reports.filter.is_empty() || r.name.to_lowercase().contains(&self.reports.filter.to_lowercase());
         let recent = history.iter().rev().filter(matches);
         let Some(r) = recent
             .clone()
@@ -274,15 +259,44 @@ impl App {
                     (format!("{:.0}", r.low01_fps), "0.1% low"),
                 ],
             );
-            ui.label(format!(
-                "{} stutters · {:.1} per minute",
-                r.stutters,
-                r.stutters_per_min()
-            ));
+            ui.label(format!("{} stutters · {:.1} per minute", r.stutters, r.stutters_per_min()));
             chart(ui, &history, &r.exe);
             ui.add_space(6.);
             ui.strong("Average load");
-            metrics(ui, r.summary.average());
+            let avg = r.summary.average();
+            metrics(ui, avg);
+            if let (Some(up), Some(down)) = (r.summary.peak_up, r.summary.peak_down) {
+                ui.small(format!("Peak samples · ↓ {down:.1}   ↑ {up:.1} Mbps"));
+            }
+            if r.summary.busy_retries > 0 {
+                ui.label(format!(
+                    "{} samples with upload ≥1 Mbps and TCP retries ≥1/s. Compare under the same network load.",
+                    r.summary.busy_retries
+                ));
+            }
+            if avg.retry.is_some_and(|n| n >= 1.) {
+                ui.label(
+                    "Repeated TCP retries. Compare with downloads paused and a wired connection. Check in-game latency separately.",
+                );
+            }
+            if avg.up.is_some_and(|n| n > 1.) && r.upload_limit == 0 {
+                ui.small("If lag coincides with cloud uploads, try a lower cloud cap in Settings and compare in-game ping.");
+            }
+            if r.upload_limit > 0 {
+                ui.label(format!("Cloud upload policy · {} Mbps per app", r.upload_limit));
+            }
+            if r.summary.paging_pressure >= 3 {
+                ui.label(
+                    "High memory use and disk page reads. Close unused tabs and repeat the same area before lowering texture quality.",
+                );
+            }
+            if r.game_profile {
+                ui.label("Game settings profile detected");
+            }
+            ui.small(format!(
+                "Stutter bursts {} · Background priority reductions {} · Standby releases {}",
+                r.bursts, r.quieted, r.purges
+            ));
             ui.add_space(8.);
             ui.add(egui::Slider::new(target, 30..=360).text("Target FPS"));
             let (title, body) = r.summary.advice(r.avg_fps, r.low1_fps, *target as f64);
@@ -300,37 +314,37 @@ impl App {
                 ui.small("No matching baseline. Run a guided test to compare.");
             }
             if ghost_button(ui, "Copy performance report").clicked() {
-                ui.ctx().copy_text(format!("LeanFPS · {} · {:.1} min\nAverage {:.1} FPS · 1% low {:.1} · 0.1% low {:.1}\n{:.1} stutters/min\n{} — {}",r.name,r.minutes,r.avg_fps,r.low1_fps,r.low01_fps,r.stutters_per_min(),title,body));
+                ui.ctx().copy_text(format!(
+                    "LeanFPS · {} · {:.1} min\nAverage {:.1} FPS · 1% low {:.1} · 0.1% low {:.1}\n{:.1} stutters/min\n{} — {}",
+                    r.name,
+                    r.minutes,
+                    r.avg_fps,
+                    r.low1_fps,
+                    r.low01_fps,
+                    r.stutters_per_min(),
+                    title,
+                    body
+                ));
             }
         });
         ui.add_space(10.);
         ui.heading("Game history");
         ui.add(egui::TextEdit::singleline(&mut self.reports.filter).hint_text("Filter games"));
-        for r in history.iter().rev().filter(|r| {
-            r.name
-                .to_lowercase()
-                .contains(&self.reports.filter.to_lowercase())
-        }) {
-            let text = format!(
-                "{}  ·  {:.0} FPS  ·  {}",
-                r.name,
-                r.avg_fps,
-                elapsed(r.started)
-            );
-            if ui
-                .selectable_label(self.reports.selected == Some(r.started), text)
-                .clicked()
-            {
+        for r in history
+            .iter()
+            .rev()
+            .filter(|r| r.name.to_lowercase().contains(&self.reports.filter.to_lowercase()))
+        {
+            let text = format!("{}  ·  {:.0} FPS  ·  {}", r.name, r.avg_fps, elapsed(r.started));
+            if ui.selectable_label(self.reports.selected == Some(r.started), text).clicked() {
                 self.reports.selected = Some(r.started);
-                ui.scroll_to_rect(
-                    egui::Rect::from_min_size(ui.min_rect().min, Vec2::splat(1.)),
-                    Some(Align::TOP),
-                );
+                ui.scroll_to_rect(egui::Rect::from_min_size(ui.min_rect().min, Vec2::splat(1.)), Some(Align::TOP));
             }
         }
     }
 
     pub(super) fn games_page(&mut self, ui: &mut Ui, cat: &Catalog, cfg: &Config) {
+        self.profile_panel(ui, cfg);
         ui.heading("Game library");
         self.candidate(ui);
         self.readiness_section(ui, cat, cfg);
@@ -344,11 +358,7 @@ impl App {
                 .by_name(&g.name)
                 .or_else(|| g.steam_appid.and_then(|id| self.db.by_steam(id)));
             ui.strong(&g.name);
-            ui.small(
-                known
-                    .and_then(|k| k.genre.map(|g|g.label()))
-                    .unwrap_or("Classified on launch"),
-            );
+            ui.small(known.and_then(|k| k.genre.map(|g| g.label())).unwrap_or("Classified on launch"));
             ui.add_space(5.);
         }
     }
@@ -399,18 +409,12 @@ impl App {
 }
 
 fn version(v: &str) -> Option<[u32; 3]> {
-    v.split('.')
-        .map(str::parse)
-        .collect::<Result<Vec<_>, _>>()
-        .ok()?
-        .try_into()
-        .ok()
+    v.split('.').map(str::parse).collect::<Result<Vec<_>, _>>().ok()?.try_into().ok()
 }
 
 #[cfg(windows)]
 fn check_version() -> Result<String, String> {
-    let (status, body) =
-        crate::platform::win::get_version().map_err(|_| "Could not reach leanfps.com")?;
+    let (status, body) = crate::platform::win::get_version().map_err(|_| "Could not reach leanfps.com")?;
     let v = body.trim();
     if status != 200 || v.len() > 32 || version(v).is_none() {
         return Err("Version unavailable. Try again later.".into());
@@ -426,4 +430,90 @@ fn check_version() -> Result<String, String> {
 fn semantic_version_order() {
     assert!(version("0.10.1") > version("0.2.9"));
     assert!(version("latest").is_none());
+}
+
+impl App {
+    fn profile_panel(&mut self, ui: &mut Ui, cfg: &Config) {
+        ui.heading("Game settings · Pro");
+        ui.small("Close the game first. Compare a lighter preset without raising any existing setting. Restore before changing presets. Turning optimization off also restores these settings.");
+        let allowed = cfg.enabled() && cfg.tier() != Tier::Free;
+        if !allowed {
+            ui.label("Preview for free. Applying requires optimization on and a trial or Pro.");
+        }
+        for (i, g) in crate::profiles::GAMES.iter().enumerate() {
+            ui.push_id(i, |ui| {
+                ui.strong(g.title);
+                if g.saved(&self.store) {
+                    if ghost_button(ui, "Restore original settings").clicked() {
+                        match g.change(&*self.engine.pf, &self.store, false, true, "") {
+                            Ok(()) => self.notify("Restored matching values. Kept any later edits.", true),
+                            Err(e) => self.notify(e, false),
+                        }
+                    }
+                    return;
+                }
+                ui.horizontal(|ui| {
+                    for (name, fast) in [("Preview balanced", false), ("Preview FPS", true)] {
+                        if ghost_button(ui, name).clicked() {
+                            self.reports.preview = None;
+                            match g.preview(fast) {
+                                Ok(changes) => self.reports.preview = Some((i, fast, changes)),
+                                Err(e) => self.notify(e, false),
+                            }
+                        }
+                    }
+                });
+                if let Some((index, fast, text)) = self.reports.preview.clone() {
+                    if index == i {
+                        ui.label(&text);
+                        if allowed && primary_button(ui, "Back up and apply").clicked() {
+                            self.reports.preview = None;
+                            match g.change(&*self.engine.pf, &self.store, fast, false, &text) {
+                                Ok(()) => self.notify("Profile saved. Launch the game to test it.", true),
+                                Err(e) => self.notify(e, false),
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        ui.separator();
+    }
+    pub(super) fn network_panel(&mut self, ui: &mut Ui, cfg: &Config, playing: bool) {
+        ui.heading("Cloud uploads · Pro");
+        ui.label("Cap each sync app during play");
+        ui.small("OneDrive, Dropbox and Google Drive on this PC. Pick a rate below your available upload speed. Sync may take longer. Downloads and game traffic are not capped.");
+        let allowed = cfg.enabled() && cfg.tier() != Tier::Free;
+        ui.horizontal_wrapped(|ui| {
+            for n in [0, 1, 2, 5, 10] {
+                let label = if n == 0 { "Off".into() } else { format!("{n} Mbps") };
+                if ui
+                    .add_enabled(
+                        !playing && (allowed || n == 0),
+                        egui::Button::new(label).selected(cfg.cloud_mbps == n),
+                    )
+                    .clicked()
+                {
+                    let mut c = self.config.lock().unwrap();
+                    c.cloud_mbps = n;
+                    let result = self.store.save("config.json", &*c);
+                    if result.is_err() {
+                        c.cloud_mbps = cfg.cloud_mbps;
+                    }
+                    drop(c);
+                    if let Err(e) = result {
+                        self.notify(e, false);
+                    }
+                }
+            }
+        });
+        ui.small(if playing {
+            "Change limits between games. Turning optimization off ends the current policy."
+        } else if !allowed {
+            "Requires optimization on and a trial or Pro."
+        } else {
+            "Uses temporary Windows QoS policies. No DNS changes or remote probes."
+        });
+        ui.separator();
+    }
 }

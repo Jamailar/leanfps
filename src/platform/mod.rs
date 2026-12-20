@@ -143,6 +143,7 @@ pub trait Platform: Send + Sync {
     /// Full executable path of `pid` when readable (`None` for protected/system processes).
     fn process_path(&self, pid: u32) -> Option<String>;
     fn is_alive(&self, pid: u32) -> bool;
+    fn birth(&self,pid:u32)->PResult<u64>{Ok(pid as u64)}
     fn priority(&self, pid: u32) -> PResult<Priority>;
     fn set_priority(&self, pid: u32, class: Priority) -> PResult<()>;
     /// `Some(false)` = opt out of throttling, `None` = let Windows decide (the default).

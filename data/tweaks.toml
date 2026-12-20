@@ -153,7 +153,7 @@ actions = [{ type = "game_power_throttling_off" }]
 id = "background_apps_lower"
 title = "Quiet background apps"
 summary = "Browsers, cloud sync and launchers drop to below-normal priority while you play."
-detail = "Lowers the CPU priority of known background apps (browsers, OneDrive, Dropbox, game launchers) while the game runs, and restores them when it exits. Voice chat apps are left alone."
+detail = "Lowers normal-priority browsers, sync clients and launchers during sustained load or stutter bursts. Restores on focus loss, recovery or exit. Voice chat apps are left alone."
 scope = "session"
 risk = "low"
 pro = true
@@ -163,7 +163,7 @@ actions = [{ type = "background_priority", class = "below_normal", processes = [
   "OneDrive.exe", "Dropbox.exe", "GoogleDriveFS.exe",
   "EpicGamesLauncher.exe", "EADesktop.exe", "upc.exe", "GalaxyClient.exe",
   "SocialClubHelper.exe", "RockstarLauncher.exe", "LauncherPatcher.exe", "rockstar games\\launcher.exe",
-  "Spotify.exe", "ms-teams.exe",
+  "Spotify.exe",
 ] }]
 
 [[tweak]]
@@ -258,7 +258,7 @@ actions = [{ type = "game_priority", class = "high" }]
 id = "standby_purge"
 title = "Free up standby memory"
 summary = "Clears cached standby memory when free RAM runs low, to avoid stutter in big worlds."
-detail = "While the game runs, if truly free memory drops below 1 GB and the standby cache is at least 1 GB, LeanFPS asks Windows to purge the standby list (at most once every 5 minutes). Cached files are reloaded from disk when needed."
+detail = "While the game runs, after three checks with under 2 GB available, under 1 GB truly free and at least 1 GB standby, LeanFPS asks Windows to purge the standby list (at most once every 5 minutes). Cached files are reloaded from disk when needed."
 scope = "session"
 risk = "low"
 pro = true

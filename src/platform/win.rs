@@ -291,6 +291,13 @@ impl Platform for WinPlatform {
         unsafe { GetExitCodeProcess(h.0, &mut code) }.is_ok() && code == STILL_ACTIVE.0 as u32
     }
 
+    fn birth(&self,pid:u32)->PResult<u64>{
+        use ::windows::Win32::{Foundation::FILETIME,System::Threading::GetProcessTimes};
+        let h=open_process(pid,PROCESS_QUERY_LIMITED_INFORMATION)?;
+        let [mut c,mut x,mut k,mut u]=[FILETIME::default();4];
+        unsafe{GetProcessTimes(h.0,&mut c,&mut x,&mut k,&mut u)}.map_err(|e|e.to_string())?;
+        Ok((c.dwHighDateTime as u64)<<32|c.dwLowDateTime as u64)
+    }
     fn priority(&self, pid: u32) -> PResult<Priority> {
         let h = open_process(pid, PROCESS_QUERY_LIMITED_INFORMATION)?;
         let c = unsafe { GetPriorityClass(h.0) };

@@ -100,6 +100,11 @@ pub struct Record {
     #[serde(default)] pub context: String,
     #[serde(default)] pub preset: String,
     #[serde(default)] pub summary: crate::performance::Summary,
+    #[serde(default)] pub bursts:u32,
+    #[serde(default)] pub quieted:u32,
+    #[serde(default)] pub purges:u32,
+    #[serde(default)] pub upload_limit:u32,
+    #[serde(default)] pub game_profile:bool,
     pub optimizations: usize,
 }
 
@@ -115,7 +120,7 @@ impl Record {
             low1_fps: s.low_fps(1.0),
             low01_fps: s.low_fps(0.1),
             stutters: s.stutters,
-            baseline: false, context:String::new(), preset:String::new(), summary:Default::default(),
+            bursts:0,quieted:0,purges:0,upload_limit:0,game_profile:false,baseline: false, context:String::new(), preset:String::new(), summary:Default::default(),
             optimizations,
         }
     }

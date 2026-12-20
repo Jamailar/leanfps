@@ -16,6 +16,7 @@ pub enum Prior {
     PowerSetting { scheme: String, subgroup: String, setting: String, ac: u32, dc: u32 },
     Mouse { params: [i32; 3] },
     Priority { pid: u32, class: Priority },
+    Quiet { pid:u32, birth:u64, class:Priority },
     PriorityMany { items: Vec<(u32, Priority)> },
     Throttling { pid: u32 },
     KeepAwake,
@@ -155,7 +156,7 @@ impl Prior {
     pub fn is_process_scoped(&self) -> bool {
         matches!(
             self,
-            Prior::Priority { .. } | Prior::PriorityMany { .. } | Prior::Throttling { .. } | Prior::KeepAwake | Prior::CpuSets { .. } | Prior::Nothing
+            Prior::Priority { .. } | Prior::Quiet { .. } | Prior::PriorityMany { .. } | Prior::Throttling { .. } | Prior::KeepAwake | Prior::CpuSets { .. } | Prior::Nothing
         )
     }
 }
@@ -308,6 +309,12 @@ pub fn revert_prior(pf: &dyn Platform, prior: &Prior) -> PResult<()> {
         Prior::Priority { pid, class } => {
             if pf.is_alive(*pid) {
                 pf.set_priority(*pid, *class)?;
+            }
+            Ok(())
+        }
+        Prior::Quiet{pid,birth,class}=>{
+            if pf.is_alive(*pid) && pf.birth(*pid)?==*birth && pf.priority(*pid)?==Priority::BelowNormal {
+                pf.set_priority(*pid,*class)?;
             }
             Ok(())
         }

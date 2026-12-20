@@ -10,6 +10,7 @@ pub const PRICE: &str = "$19";
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    pub cloud_mbps: u32,
     pub usage_events: bool,
     pub report_notifications: bool,
     pub preset: String,
@@ -43,6 +44,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            cloud_mbps: 0,
             usage_events: false,
             report_notifications: false,
             preset: "recommended".into(),
