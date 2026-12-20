@@ -620,6 +620,17 @@ fn link_panel(ui: &mut Ui, r: &crate::link::Report, bursts: u32, live: bool) {
             "{} probes · {} timeouts · {} local or route errors",
             r.attempts, r.missed, r.errors
         ));
+        if live {
+            ui.small(format!(
+                "Latest {} ms · Peak {} ms",
+                show(r.last.map(f64::from)),
+                show(r.avg().map(|_| r.peak as f64))
+            ));
+        }
+        if let Some((a, b)) = r.change() {
+            ui.label(format!("Average RTT before and during cloud cap · {a:.1} → {b:.1} ms"));
+            ui.small("Transfer load and server conditions may have changed.");
+        }
         if r.avg().is_none() {
             ui.small("No reply yet. ICMP may be blocked.");
         }

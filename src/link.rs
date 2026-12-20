@@ -108,7 +108,13 @@ pub struct Report {
     pub attempts: u32,
     pub missed: u32,
     pub errors: u32,
-    last: Option<u32>,
+    pub last: Option<u32>,
+    before: Mean,
+    after: Mean,
+    pub capped: bool,
+    recent_bad: u8,
+    game_samples: u32,
+    retry_samples: u32,
     rtt: Mean,
     delta: Mean,
     idle: Mean,
@@ -126,6 +132,12 @@ pub struct Report {
     pub battery: bool,
 }
 impl Report {
+    pub fn change(&self) -> Option<(f64, f64)> {
+        if self.before.n < 5 || self.after.n < 5 {
+            return None;
+        }
+        Some((self.before.value()?, self.after.value()?))
+    }
     pub fn avg(&self) -> Option<f64> {
         self.rtt.value()
     }
@@ -147,7 +159,10 @@ impl Report {
             || (self.missed >= 2 && self.loss().is_some_and(|x| x >= 2.))
     }
     pub fn diagnosis(&self, bursts: u32) -> &'static str {
-        match (self.poor() || self.traffic[0].retries >= 3, bursts > 0) {
+        match (
+            self.poor() || (self.retry_samples >= 3 && self.retry_samples as u64 * 10 >= self.game_samples as u64),
+            bursts > 0,
+        ) {
             (true, true) => "Both connection and frame spikes. Retest with downloads paused, then test a lighter graphics profile.",
             (true, false) => "Connection symptoms. Pause large transfers and compare on Ethernet. Check the game’s own network graph.",
             (false, true) => "Frame spikes detected. Test background load, memory and graphics settings first.",
@@ -156,6 +171,15 @@ impl Report {
         }
     }
     fn record(&mut self, result: Echo, load: Sample) {
+        let poor_now = match result {
+            Echo::Reply(ms) => {
+                self.last.is_some_and(|v| ms.abs_diff(v) >= 15)
+                    || (self.idle.n >= 5 && ms as f64 >= self.idle.value().unwrap_or_default() + 25.)
+            }
+            Echo::Timeout => true,
+            Echo::Unavailable => false,
+        };
+        self.recent_bad = if poor_now { 3 } else { self.recent_bad.saturating_sub(1) };
         match result {
             Echo::Unavailable => {
                 self.errors += 1;
@@ -169,6 +193,11 @@ impl Report {
             Echo::Reply(ms) => {
                 self.attempts += 1;
                 self.peak = self.peak.max(ms);
+                if self.capped {
+                    self.after.add(ms as f64)
+                } else {
+                    self.before.add(ms as f64)
+                }
                 self.rtt.add(ms as f64);
                 if let Some(prev) = self.last {
                     self.delta.add(ms.abs_diff(prev) as f64)
@@ -189,7 +218,7 @@ impl Report {
 #[derive(Default)]
 pub struct Tracker {
     pub report: Report,
-    pipe: Option<(mpsc::SyncSender<Sample>, mpsc::Receiver<(Echo, Sample)>)>,
+    pipe: Option<(mpsc::SyncSender<(Sample, bool)>, mpsc::Receiver<(Echo, (Sample, bool))>)>,
     at: Option<Instant>,
     ticks: u32,
     processes: HashMap<u32, usize>,
@@ -266,6 +295,12 @@ impl Tracker {
             } else {
                 continue;
             };
+            if i == 0 {
+                r.game_samples += 1;
+                if row.retries > 0 {
+                    r.retry_samples += 1;
+                }
+            }
             r.traffic[i].down += row.down;
             r.traffic[i].up += row.up;
             r.traffic[i].retries += row.retries;
@@ -274,12 +309,14 @@ impl Tracker {
             r.peak_down[i] = r.peak_down[i].max(r.rates[i][0]);
         }
         if let Some((tx, rx)) = &self.pipe {
-            while let Ok((event, load)) = rx.try_recv() {
-                r.record(event, load)
+            while let Ok((event, (load, limited))) = rx.try_recv() {
+                let current = std::mem::replace(&mut r.capped, limited);
+                r.record(event, load);
+                r.capped = current;
             }
-            let _ = tx.try_send(s);
+            let _ = tx.try_send((s, r.capped));
         }
-        self.pressure = if r.rates[4][1] >= 0.75 && r.poor() {
+        self.pressure = if r.rates[4][1] >= 1. && r.poor() && r.recent_bad > 0 {
             self.pressure.saturating_add(1)
         } else {
             0
@@ -332,6 +369,21 @@ mod tests {
         for ip in ["", "bad", "224.1.2.3", "0.0.0.0", "255.255.255.255"] {
             assert!(target(ip).is_none())
         }
+    }
+    #[test]
+    fn show_both_sides_only_after_enough_replies() {
+        let mut r = Report::default();
+        for _ in 0..5 {
+            r.record(Echo::Reply(80), Default::default());
+        }
+        r.capped = true;
+        for _ in 0..4 {
+            r.record(Echo::Reply(30), Default::default());
+        }
+        assert_eq!(r.change(), None);
+        r.record(Echo::Reply(30), Default::default());
+        assert_eq!(r.change(), Some((80., 30.)));
+        assert_eq!(r.recent_bad, 0);
     }
     #[test]
     fn timing_does_not_bridge_timeouts() {

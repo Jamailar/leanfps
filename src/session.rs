@@ -249,7 +249,8 @@ impl Session {
     }
 
     pub fn pro_applied(&self, cat: &Catalog) -> bool {
-        self.game_profile
+        (self.link.report.capped && self.link.report.traffic[4].up > 0)
+            || self.game_profile
             || self.quieted > 0
             || self.purges > 0
             || self.applied.iter().any(|a| a.active && cat.get(&a.tweak).is_some_and(|t| t.pro))
@@ -267,6 +268,7 @@ impl Session {
             self.link.report.pressure_caps = true;
         }
         self.network.poll();
+        self.link.report.capped = self.network.state.contains("policies active");
         if self.link.protect
             && self.link.report.laptop
             && (self.link.report.sustained || self.link.report.battery)
