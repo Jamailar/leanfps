@@ -1,6 +1,6 @@
 [package]
 name = "leanfps"
-version = "0.1.149"
+version = "0.1.150"
 edition = "2021"
 description = "Tiny game performance optimizer for Windows"
 license = "MIT"

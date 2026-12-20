@@ -223,6 +223,7 @@ impl App {
         licenses: Arc<Licenses>,
     ) -> App {
         style(&cc.egui_ctx);
+        config.lock().unwrap().event("desktop-open");
         cc.egui_ctx.set_theme(theme_pref(&config.lock().unwrap().theme));
         let logo = cc.egui_ctx.load_texture(
             "logo",
@@ -306,6 +307,7 @@ impl App {
         while let Ok(ev) = self.license_rx.try_recv() {
             match ev {
                 LicenseEvent::Activated(Ok(state)) => {
+                    self.config.lock().unwrap().event("activated");
                     self.activation = None;
                     self.set_license(state);
                     self.notify("LeanFPS Pro is active on this PC. Thank you!", true);
@@ -398,6 +400,7 @@ impl App {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if ui.link(RichText::new(format!("Buy a key ({PRICE})")).small()).clicked() {
+                    self.config.lock().unwrap().event("upgrade-click");
                     open_url(crate::license::BUY_URL);
                 }
                 ui.label(RichText::new("·").small().color(p.faint));
@@ -677,6 +680,15 @@ impl App {
         self.save_config();
     }
 
+    fn usage_choice(&mut self, ui: &mut Ui) {
+        let mut enabled = self.config.lock().unwrap().usage_events;
+        if check(ui, &mut enabled, "Share app open, trial and upgrade events").clicked() {
+            self.config.lock().unwrap().usage_events = enabled;
+            self.save_config();
+        }
+        ui.small("Optional · No game names, hardware or FPS. Change in Settings.");
+    }
+
     fn settings_menu(&mut self, ui: &mut Ui) {
         let p = pal(ui);
         let (rect, resp) = ui.allocate_exact_size(Vec2::splat(28.0), Sense::click());
@@ -691,6 +703,7 @@ impl App {
         egui::Popup::menu(&resp).show(|ui| {
             ui.set_min_width(240.0);
             let cfg = self.config.lock().unwrap().clone();
+            self.usage_choice(ui);
             ui.label(overline("Window", p.faint));
             let mut tray = cfg.close_to_tray;
             if check(ui, &mut tray, "Keep running in the tray when closed").clicked() {
@@ -769,6 +782,12 @@ impl App {
                     });
                 });
                 let last = self.shared.lock().unwrap().last_game.clone();
+                if last.is_none() {
+                    let missed = self.shared.lock().unwrap().missing_trial;
+                    if let Some(n) = missed {
+                        ui.label(format!("Trial {n}/3 · Too few frames to compare. Free measurement remains available."));
+                    }
+                }
                 if let Some(last) = last {
                     let r = &last.record;
                     ui.add_space(10.0);
@@ -782,9 +801,31 @@ impl App {
                         ui.add_space(4.0);
                         stutter_summary(ui, r.low01_fps, r.stutters, r.minutes, r.stutters_per_min() > 2.0);
                     }
-                    if let Some((avg, low, n)) = last.usual {
+                    if let Some(n) = last.trial_number {
+                        ui.strong(format!("Pro trial · {n} of {}", crate::config::TRIAL_SESSIONS));
+                        if n == crate::config::TRIAL_SESSIONS && self.config.lock().unwrap().tier() == Tier::Free {
+                            ui.label("Trial complete. Free settings stay available. Keep game profiles and Pro tweaks for $19 once.");
+                            if primary_button(ui, "Unlock Pro · $19").clicked() {
+                                self.config.lock().unwrap().event("upgrade-click");
+                                open_url(crate::license::BUY_URL);
+                            }
+                        }
+                    }
+                    if r.baseline {
+                        ui.label(if r.minutes >= 1.0 { "Baseline saved. Turn optimization on and repeat the same scene and settings." } else { "Repeat with optimization off for at least one minute." });
+                    } else if let Some(b) = &last.before {
+                        ui.strong("Last optimization-off run → this run");
+                        ui.label(format!("Average {:.1} → {:.1} FPS   ·   1% low {:.1} → {:.1} FPS", b.avg_fps, r.avg_fps, b.low1_fps, r.low1_fps));
+                        ui.label(format!("0.1% low {:.1} → {:.1} FPS   ·   Stutters/min {:.1} → {:.1}", b.low01_fps, r.low01_fps, b.stutters_per_min(), r.stutters_per_min()));
+                        ui.small("Compare only matching scenes and settings. Other changes can affect results.");
+                    } else if let Some((avg, low, n)) = last.usual {
                         compare(ui, r.avg_fps, r.low1_fps, avg, low, n);
                     }
+                }
+                if !paused {
+                    ui.small("For a baseline, switch optimization off and play the same scene for 60+ seconds. No trial used.");
+                } else if ghost_button(ui, "Turn on for the next run").clicked() {
+                    self.set_paused(false);
                 }
                 if installed > 0 {
                     ui.add_space(8.0);
@@ -985,9 +1026,11 @@ impl App {
                     });
                 });
                 ui.add_space(6.0);
+                self.usage_choice(ui);
                 check(ui, &mut self.autostart_choice, "Start with Windows and optimize games automatically");
             });
         if go {
+            self.config.lock().unwrap().event("first-optimize");
             self.config.lock().unwrap().first_run_done = true;
             self.save_config();
             if self.autostart_choice {
@@ -1277,7 +1320,8 @@ impl App {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if tier != Tier::Pro {
                     if primary_button(ui, &format!("Unlock Pro · {PRICE}")).on_hover_text("One-time payment on leanfps.com. Opens your browser.").clicked() {
-                        open_url(crate::license::BUY_URL);
+                        self.config.lock().unwrap().event("upgrade-click");
+                    open_url(crate::license::BUY_URL);
                     }
                     if ghost_button(ui, "Enter key").on_hover_text("Already bought Pro? Activate it on this PC.").clicked() {
                         self.activation = Some(Activation::default());

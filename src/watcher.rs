@@ -2,7 +2,7 @@
 //! and ends it when the game exits. Cheap: one foreground check every 2 seconds.
 
 use crate::catalog::Catalog;
-use crate::config::{Config, Tier};
+use crate::config::Config;
 use crate::games::library::Installed;
 use crate::games::{classify, GameDb, GameInfo, SteamGenres, Verdict};
 use crate::platform::{Icon, Platform};
@@ -42,6 +42,8 @@ pub struct Fps {
 #[derive(Debug, Clone)]
 pub struct LastGame {
     pub record: crate::frames::Record,
+    pub before: Option<crate::frames::Record>,
+    pub trial_number: Option<u32>,
     pub usual: Option<(f64, f64, usize)>,
 }
 
@@ -53,6 +55,7 @@ pub struct Shared {
     /// A windowed 3D app that may be a game; the UI asks the user.
     pub candidate: Option<GameInfo>,
     pub last_game: Option<LastGame>,
+    pub missing_trial: Option<u32>,
     /// Problems the user should see (e.g. leftovers that could not be restored).
     pub notices: Vec<String>,
     /// Bumped whenever something changes, so the UI knows to redraw.
@@ -152,13 +155,13 @@ impl Watcher {
         if judged.is_some_and(|(pid, at)| pid == fg.pid && at.elapsed() < Duration::from_secs(10)) {
             return;
         }
-        let (verdict, trial) = {
+        let verdict = {
             let cfg = self.config.lock().unwrap();
             let shared = self.shared.lock().unwrap();
             let pf = &self.pf;
             let pid = fg.pid;
             let v = classify(&fg.exe_path, fg.fullscreen, fg.coverage, &|| pf.uses_graphics_api(pid), &self.db, &self.tags, &shared.installed, &cfg.prefs());
-            (v, matches!(cfg.tier(), Tier::Trial { .. }))
+            v
         };
         let game = match verdict {
             Verdict::Game(g) => g,
@@ -179,11 +182,14 @@ impl Watcher {
             self.update(|sh| sh.candidate = None);
         }
         let cfg_snapshot = self.config.lock().unwrap().clone();
-        let s = Session::start(&*self.pf, &self.catalog, &cfg_snapshot, &self.store, &mut self.per_game.lock().unwrap(), game.clone(), fg.pid);
+        let trial = cfg_snapshot.counts_for_trial();
+        let mut s = Session::start(&*self.pf, &self.catalog, &cfg_snapshot, &self.store, &mut self.per_game.lock().unwrap(), game.clone(), fg.pid);
         if trial && *counted != Some(fg.pid) {
             *counted = Some(fg.pid);
             let mut cfg = self.config.lock().unwrap();
             cfg.sessions_played += 1;
+            s.trial_number = Some(cfg.sessions_played);
+            cfg.event("trial-start");
             let _ = self.store.save("config.json", &*cfg);
         }
         let icon = self.pf.exe_icon(&game.exe_path, 64);
@@ -228,7 +234,15 @@ fn capture_fps(_c: &Capture) -> Fps {
 impl Watcher {
     /// Stop counting frames and keep the session in the history if it was long enough.
     fn finish_capture(&self, s: &Session, capture: Option<Capture>) {
-        let Some(c) = capture else { return };
+        if s.trial_number.is_some() {
+            let cfg = self.config.lock().unwrap();
+            cfg.event(if s.trial_number == Some(crate::config::TRIAL_SESSIONS) { "trial-third-end" } else { "trial-end" });
+        }
+        let unavailable = || self.update(|sh| {
+            sh.last_game = None;
+            sh.missing_trial = s.trial_number;
+        });
+        let Some(c) = capture else { return unavailable() };
         #[cfg(windows)]
         let stats = c.finish();
         #[cfg(not(windows))]
@@ -237,7 +251,7 @@ impl Watcher {
             crate::frames::FrameStats::default()
         };
         if stats.frames < 600 {
-            return;
+            return unavailable();
         }
         let exe = crate::platform::file_name_lower(&s.game.exe_path);
         let started = std::time::SystemTime::now()
@@ -246,16 +260,18 @@ impl Watcher {
             .unwrap_or(0)
             .saturating_sub(s.started.elapsed().as_secs());
         let ok = s.applied.iter().filter(|a| a.result.is_ok()).count();
-        let record = crate::frames::Record::from_stats(&exe, &s.game.name, started, &stats, ok);
+        let mut record = crate::frames::Record::from_stats(&exe, &s.game.name, started, &stats, ok);
         let mut history: Vec<crate::frames::Record> = self.store.load(HISTORY).unwrap_or_default();
         let usual = crate::frames::usual(&history, &exe);
+        record.baseline = s.baseline;
+        let before = record.reference(&history).cloned();
         history.push(record.clone());
         if history.len() > HISTORY_MAX {
             let extra = history.len() - HISTORY_MAX;
             history.drain(..extra);
         }
         let _ = self.store.save(HISTORY, &history);
-        self.update(|sh| sh.last_game = Some(LastGame { record, usual }));
+        self.update(|sh| sh.last_game = Some(LastGame { record, usual, before, trial_number: s.trial_number }));
     }
 }
 
