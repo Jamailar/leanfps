@@ -4,6 +4,9 @@ use std::sync::mpsc::Receiver;
 
 #[derive(Default)]
 pub(super) struct Reports {
+    pub ip: Option<String>,
+    pub launcher: Option<Receiver<Result<(), String>>>,
+    pub launcher_status: String,
     pub preview: Option<(usize, bool, String)>,
     pub tab: usize,
     pub last: u64,
@@ -88,6 +91,11 @@ fn compare_runs(ui: &mut Ui, b: &Record, r: &Record) {
             String::new()
         };
         ui.label(format!("{name}    {a:.1} → {z:.1}{change}"));
+    }
+    if b.link.reference && r.link.reference && b.link.attempts >= 5 && r.link.attempts >= 5 {
+        if let (Some(a), Some(z)) = (b.link.avg(), r.link.avg()) {
+            ui.label(format!("Reference latency  {a:.1} → {z:.1} ms"));
+        }
     }
     if let (Some(a), Some(z)) = (b.summary.average().retry, r.summary.average().retry) {
         ui.small(format!(
@@ -194,6 +202,15 @@ impl App {
     }
 
     pub(super) fn performance_page(&mut self, ui: &mut Ui, playing: bool) {
+        let current = self.shared.lock().unwrap().session.as_ref().map(|v| (v.link, v.bursts));
+        if let Some((link, bursts)) = current {
+            card(ui, |ui| {
+                link_panel(ui, &link, bursts, true);
+            });
+            if link.rates[1..4].iter().any(|r| r[0] >= 1.) {
+                self.launchers(ui);
+            }
+        }
         let (hw, live, history) = {
             let sh = self.shared.lock().unwrap();
             (sh.hardware.clone(), sh.session.as_ref().map(|v| v.sample), sh.history.clone())
@@ -263,6 +280,7 @@ impl App {
             chart(ui, &history, &r.exe);
             ui.add_space(6.);
             ui.strong("Average load");
+            link_panel(ui, &r.link, r.bursts, false);
             let avg = r.summary.average();
             metrics(ui, avg);
             if let (Some(up), Some(down)) = (r.summary.peak_up, r.summary.peak_down) {
@@ -480,25 +498,64 @@ impl App {
         ui.separator();
     }
     pub(super) fn network_panel(&mut self, ui: &mut Ui, cfg: &Config, playing: bool) {
+        let allowed = cfg.enabled() && cfg.tier() != Tier::Free;
+        ui.heading("Connection test");
+        ui.small("Optional. Sends one ICMP echo about every 2 seconds during play, including baseline runs. Enter a server IPv4 or use Cloudflare 1.1.1.1. The destination sees your public IP. Saved locally.");
+        ui.add_enabled_ui(!playing, |ui| {
+            let ip = self.reports.ip.get_or_insert_with(|| cfg.probe_ip.clone());
+            ui.add(egui::TextEdit::singleline(ip).hint_text("Server IPv4").char_limit(15));
+            let mut value = None;
+            ui.horizontal_wrapped(|ui| {
+                if ui.button("Use 1.1.1.1").clicked() {
+                    value = Some("1.1.1.1".to_string());
+                }
+                if ui
+                    .add_enabled(crate::link::target(ip).is_some(), egui::Button::new("Enable IPv4"))
+                    .clicked()
+                {
+                    value = Some(ip.trim().to_owned());
+                }
+                if ui.button("Off").clicked() {
+                    value = Some(String::new());
+                }
+            });
+            if let Some(v) = value {
+                *ip = v.clone();
+                let mut c = self.config.lock().unwrap();
+                c.probe_ip = v;
+                if c.probe_ip.is_empty() {
+                    c.adaptive = false;
+                }
+                drop(c);
+                self.save_config();
+            }
+        });
+        ui.small(if cfg.probe_ip.is_empty() {
+            "Probes off".into()
+        } else {
+            format!("Enabled · {}", cfg.probe_ip)
+        });
+        self.launchers(ui);
         ui.heading("Cloud uploads · Pro");
         ui.label("Cap each sync app during play");
         ui.small("OneDrive, Dropbox and Google Drive on this PC. Pick a rate below your available upload speed. Sync may take longer. Downloads and game traffic are not capped.");
-        let allowed = cfg.enabled() && cfg.tier() != Tier::Free;
         ui.horizontal_wrapped(|ui| {
             for n in [0, 1, 2, 5, 10] {
                 let label = if n == 0 { "Off".into() } else { format!("{n} Mbps") };
                 if ui
                     .add_enabled(
                         !playing && (allowed || n == 0),
-                        egui::Button::new(label).selected(cfg.cloud_mbps == n),
+                        egui::Button::new(label).selected(!cfg.adaptive && cfg.cloud_mbps == n),
                     )
                     .clicked()
                 {
                     let mut c = self.config.lock().unwrap();
                     c.cloud_mbps = n;
+                    c.adaptive = false;
                     let result = self.store.save("config.json", &*c);
                     if result.is_err() {
                         c.cloud_mbps = cfg.cloud_mbps;
+                        c.adaptive = cfg.adaptive;
                     }
                     drop(c);
                     if let Err(e) = result {
@@ -507,13 +564,142 @@ impl App {
                 }
             }
         });
+        if ui
+            .add_enabled(
+                !playing && allowed && crate::link::target(&cfg.probe_ip).is_some(),
+                egui::Button::new("Adaptive · 1 Mbps").selected(cfg.adaptive),
+            )
+            .clicked()
+        {
+            let mut c = self.config.lock().unwrap();
+            c.cloud_mbps = 0;
+            c.adaptive = true;
+            drop(c);
+            self.save_config();
+        }
+        ui.small("Adaptive needs probes. It caps each sync app for the rest of this session only after repeated cloud uploads and poor probe results.");
+        let mut cool = cfg.cool;
+        if ui
+            .add_enabled(
+                !playing && (allowed || cool),
+                egui::Checkbox::new(&mut cool, "Laptop · protect sustained play"),
+            )
+            .changed()
+        {
+            self.config.lock().unwrap().cool = cool;
+            self.save_config();
+        }
+        ui.small("If LeanFPS applied Best performance, switch to Balanced on battery or after sustained heat and a clock drop. May reduce peak FPS. Requires Pro or trial.");
         ui.small(if playing {
             "Change limits between games. Turning optimization off ends the current policy."
         } else if !allowed {
             "Requires optimization on and a trial or Pro."
         } else {
-            "Uses temporary Windows QoS policies. No DNS changes or remote probes."
+            "Uses temporary Windows QoS policies. No DNS changes."
         });
         ui.separator();
+    }
+}
+
+fn link_panel(ui: &mut Ui, r: &crate::link::Report, bursts: u32, live: bool) {
+    ui.strong("Connection & frame pacing");
+    if r.enabled {
+        ui.small(if r.reference {
+            "Cloudflare 1.1.1.1 · reference path"
+        } else {
+            "Selected IPv4 · ICMP path"
+        });
+        let show = |v: Option<f64>| v.map(|x| format!("{x:.1}")).unwrap_or_else(|| "—".into());
+        ui.label(format!(
+            "RTT {} ms · Jitter {} ms · Probe loss {}%",
+            show(r.avg()),
+            show(r.jitter()),
+            show(r.loss())
+        ));
+        ui.small(format!(
+            "{} probes · {} timeouts · {} local or route errors",
+            r.attempts, r.missed, r.errors
+        ));
+        if r.avg().is_none() {
+            ui.small("No reply yet. ICMP may be blocked.");
+        }
+        if let Some(diff) = r.queue() {
+            ui.label(format!("Loaded vs quiet RTT {diff:+.1} ms"));
+            if diff >= 25. {
+                ui.small("Possible queueing delay (bufferbloat). Pause downloads or cap uploads and compare again.");
+            }
+        } else {
+            ui.small("For a queue check, compare 5 quiet and 5 busy samples during normal transfers.");
+        }
+        ui.small("ICMP loss and timing can differ from the game’s UDP traffic.");
+    } else {
+        ui.small("Enable a latency test in Settings for jitter and probe loss.");
+    }
+    ui.label(r.diagnosis(bursts));
+    for (i, row) in r.traffic.iter().enumerate() {
+        if row.down + row.up + row.retries == 0 {
+            continue;
+        }
+        let name = crate::link::GROUPS[i];
+        if live {
+            ui.label(format!("{name}   ↓ {:.2}   ↑ {:.2} Mbps", r.rates[i][0], r.rates[i][1]));
+        } else {
+            ui.label(format!(
+                "{name}   ↓ {:.1}   ↑ {:.1} MB · Peak ↓ {:.1} Mbps",
+                row.down as f64 / 1e6,
+                row.up as f64 / 1e6,
+                r.peak_down[i]
+            ));
+        }
+        if i == 0 && row.retries > 0 {
+            ui.small(format!("Game TCP retransmission events · {}", row.retries));
+        }
+        if (1..=3).contains(&i) && r.peak_down[i] >= 1. {
+            ui.small("Check this launcher’s Downloads window. Controls in Settings.");
+        }
+    }
+    if r.traffic.iter().all(|v| v.down == 0 && v.up == 0) {
+        ui.small("Waiting for attributable traffic. Some drivers or sessions may not expose it.");
+    }
+    if r.laptop {
+        let val = |v: Option<f64>| v.map(|x| format!("{x:.0}")).unwrap_or_else(|| "—".into());
+        ui.label(format!("Laptop · Peak ACPI zone {} °C · Last CPU {} MHz", val(r.hot), val(r.mhz)));
+        ui.small("Firmware zone readings may differ from CPU temperature. — means unavailable.");
+        if r.sustained {
+            ui.label("Sustained high zone temperature and lower CPU frequency. Check cooling and test a stable FPS limit.");
+        }
+        if r.balanced {
+            ui.label("Balanced power mode applied for sustained play.");
+        }
+    }
+    ui.separator();
+}
+impl App {
+    fn launchers(&mut self, ui: &mut Ui) {
+        ui.collapsing("Manage launcher downloads",|ui|{
+        ui.small("Open the launcher's Downloads view. Click once to request its visible Pause or Resume downloads button. Check the queue. Resume manually after play.");
+        if let Some(rx)=&self.reports.launcher{
+            match rx.try_recv(){
+                Ok(result)=>{self.reports.launcher_status=result.err().unwrap_or_else(||"Request sent. Verify the queue and watch the download rate.".into());self.reports.launcher=None;}
+                Err(std::sync::mpsc::TryRecvError::Disconnected)=>{self.reports.launcher=None;self.reports.launcher_status="Check the queue manually.".into();}
+                _=>ui.ctx().request_repaint_after(std::time::Duration::from_millis(250))
+            }
+        }
+        for i in 1..=3{
+            ui.horizontal_wrapped(|ui|{
+                ui.label(crate::link::GROUPS[i]);
+                for (label,resume) in [("Pause",false),("Resume",true)]{
+                    if ui.add_enabled(self.reports.launcher.is_none(),egui::Button::new(label)).clicked(){
+                        let (tx,rx)=std::sync::mpsc::channel();
+                        self.reports.launcher=Some(rx);
+                        self.reports.launcher_status="Checking the visible download controls…".into();
+                        std::thread::spawn(move||{let _=tx.send(crate::network::launcher(i,resume));});
+                    }
+                }
+            });
+        }
+        ui.label(&self.reports.launcher_status);
+        ui.small("If unavailable, use Steam → Downloads, Epic → Download Settings, or Battle.net → Settings → Downloads. Limit updates below your measured download speed.");
+    });
     }
 }

@@ -39,6 +39,25 @@ pub const GAMES: &[Profile] = &[
         ],
     },
     Profile {
+        title: "Marvel Rivals",
+        id: "marvel",
+        exe: "marvel-win64-shipping.exe",
+        relative: "Marvel/Saved/Config/Windows/GameUserSettings.ini",
+        keys: &[
+            ("sg.ShadowQuality", 1, 0),
+            ("sg.EffectsQuality", 2, 1),
+            ("sg.ReflectionQuality", 1, 0),
+            ("sg.GlobalIlluminationQuality", 1, 0),
+        ],
+    },
+    Profile {
+        title: "Dead by Daylight",
+        id: "dbd",
+        exe: "deadbydaylight-win64-shipping.exe",
+        relative: "DeadByDaylight/Saved/Config/WindowsClient/GameUserSettings.ini",
+        keys: &[("sg.ShadowQuality", 1, 0), ("sg.EffectsQuality", 1, 0), ("sg.FoliageQuality", 1, 0)],
+    },
+    Profile {
         title: "Minecraft Java · default installation",
         id: "minecraft",
         exe: "javaw.exe",
@@ -80,7 +99,9 @@ impl Profile {
         store.path(&self.journal()).exists()
     }
     fn matches(&self, exe: &str) -> bool {
-        exe.eq_ignore_ascii_case(self.exe) || (self.id == "minecraft" && exe.eq_ignore_ascii_case("java.exe"))
+        exe.eq_ignore_ascii_case(self.exe)
+            || (self.id == "dbd" && exe.eq_ignore_ascii_case("DeadByDaylight-WinGDK-Shipping.exe"))
+            || (self.id == "minecraft" && exe.eq_ignore_ascii_case("java.exe"))
     }
     fn read(&self, p: &Path) -> Result<String, String> {
         let m = p.metadata().map_err(|e| e.to_string())?;
@@ -229,7 +250,7 @@ mod tests {
     #[test]
     fn only_current_section_and_unchanged_values_revert() {
         let s = "\u{feff}[ScalabilityGroups]\r\nsg.ShadowQuality=3\r\nsg.EffectsQuality=3\r\n[Other]\r\nsg.ShadowQuality=4";
-        for g in &GAMES[..2] {
+        for g in &GAMES[..4] {
             let (new, edits) = g.edit(s, true, None).unwrap();
             assert_eq!(edits.len(), 2);
             assert!(new.ends_with("Quality=4"));
@@ -243,7 +264,7 @@ mod tests {
     }
     #[test]
     fn minecraft_preserves_lower_settings() {
-        let g = &GAMES[2];
+        let g = &GAMES[4];
         let s = "renderDistance:18\nsimulationDistance:4\nother:8";
         let (new, e) = g.edit(s, true, None).unwrap();
         assert_eq!(new, "renderDistance:8\nsimulationDistance:4\nother:8");

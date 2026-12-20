@@ -35,6 +35,7 @@ fn is_access_denied(err: &str) -> bool {
 }
 
 pub struct Session {
+    pub link: crate::link::Tracker,
     pub network: crate::network::Guard,
     background: Option<Action>,
     pub quieted: u32,
@@ -79,6 +80,7 @@ impl Session {
         pid: u32,
     ) -> Session {
         let mut s = Session {
+            link: Default::default(),
             network: Default::default(),
             background: None,
             quieted: 0,
@@ -105,6 +107,13 @@ impl Session {
             purges: 0,
         };
         let machine = pf.machine();
+        let allowed = cfg.enabled() && cfg.tier() != crate::config::Tier::Free;
+        s.link = crate::link::Tracker::new(
+            crate::link::target(&cfg.probe_ip),
+            allowed && cfg.adaptive,
+            allowed && cfg.cool,
+            machine.laptop,
+        );
         let eligible = |t: &&crate::catalog::Tweak| {
             t.scope == Scope::Session && cfg.active(t) && t.applies_to_genre(s.game.genre) && t.fits(&machine)
         };
@@ -253,7 +262,22 @@ impl Session {
         sample: crate::performance::Sample,
         stutters: u64,
     ) -> Result<(), String> {
+        if self.link.needs_cap() {
+            self.network = crate::network::Guard::start(1);
+            self.link.report.pressure_caps = true;
+        }
         self.network.poll();
+        if self.link.protect
+            && self.link.report.laptop
+            && (self.link.report.sustained || self.link.report.battery)
+            && self.priors.iter().any(|e| matches!(e.prior, Prior::Overlay { .. }))
+        {
+            self.link.protect = false;
+            if pf.power_overlay()?.eq_ignore_ascii_case("ded574b5-45a0-4f42-8737-46345c09c238") {
+                pf.set_power_overlay("00000000-0000-0000-0000-000000000000")?;
+                self.link.report.balanced = true;
+            }
+        }
         let burst = stutters.saturating_sub(self.last_stutters) >= 2;
         self.last_stutters = stutters;
         if burst {
@@ -588,6 +612,20 @@ mod tests {
         assert_eq!(pf.reg_get(&key, "CpuPriorityClass").unwrap(), None);
     }
 
+    #[test]
+    fn laptop_balance_requires_opt_in_and_restores() {
+        let (pf, cat, mut cfg, store) = setup();
+        pf.with(|st| st.machine.laptop = true);
+        for enabled in [false, true] {
+            cfg.cool = enabled;
+            let mut s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::OpenWorld)), 2);
+            s.link.report.battery = true;
+            s.observe(&pf, &store, Default::default(), 0).unwrap();
+            assert_eq!(s.link.report.balanced, enabled);
+            assert!(s.end(&pf, &store).is_empty());
+            assert_eq!(pf.power_overlay().unwrap(), "00000000-0000-0000-0000-000000000000");
+        }
+    }
     #[test]
     fn laptop_session_sets_power_mode_and_gpu_preference() {
         let (pf, cat, cfg, store) = setup();
