@@ -94,8 +94,12 @@ impl Config {
         crate::games::Prefs { genres: self.user_genres.clone(), confirmed: self.confirmed_games.clone(), rejected: self.not_games.clone() }
     }
 
+    pub fn enabled(&self) -> bool {
+        self.first_run_done && !self.paused && (self.preset != "none" || self.overrides.values().any(|v| *v))
+    }
+
     pub fn counts_for_trial(&self) -> bool {
-        !self.paused && matches!(self.tier(), Tier::Trial { .. })
+        self.enabled() && matches!(self.tier(), Tier::Trial { .. })
     }
 
     pub fn tier(&self) -> Tier {
@@ -110,7 +114,7 @@ impl Config {
 
     /// Wanted, allowed by the current tier, and the main switch is on.
     pub fn active(&self, t: &Tweak) -> bool {
-        !self.paused && self.wants(t) && (!t.pro || self.tier() != Tier::Free)
+        self.enabled() && self.wants(t) && (!t.pro || self.tier() != Tier::Free)
     }
 }
 
@@ -122,7 +126,7 @@ mod tests {
     #[test]
     fn overrides_and_tiers() {
         let cat = Catalog::builtin();
-        let mut c = Config::default();
+        let mut c = Config { first_run_done: true, ..Config::default() };
         let dvr = cat.get("game_dvr_off").unwrap();
         let hags = cat.get("hags_on").unwrap();
         assert!(c.wants(dvr) && !c.wants(hags));
@@ -176,7 +180,7 @@ impl Config {
 
 #[test]
 fn paused_run_preserves_the_last_trial() {
-    let mut cfg = Config { paused: true, sessions_played: TRIAL_SESSIONS - 1, ..Config::default() };
+    let mut cfg = Config { first_run_done: true, paused: true, sessions_played: TRIAL_SESSIONS - 1, ..Config::default() };
     assert!(!cfg.counts_for_trial());
     assert!(!cfg.usage_events);
     cfg.paused = false;

@@ -7,6 +7,7 @@ mod frames;
 mod games;
 mod license;
 mod pergame;
+mod performance;
 mod platform;
 mod readiness;
 mod selftest;
