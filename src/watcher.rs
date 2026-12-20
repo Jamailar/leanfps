@@ -42,6 +42,7 @@ pub struct Fps {
 /// What the last finished session measured, for the "last game" line.
 #[derive(Debug, Clone)]
 pub struct LastGame {
+    pub preserved: bool,
     pub record: crate::frames::Record,
     pub before: Option<crate::frames::Record>,
     pub trial_number: Option<u32>,
@@ -91,12 +92,12 @@ impl Watcher {
     pub fn run(self, rx: Receiver<Command>) {
         let history: Vec<crate::frames::Record> = self.store.load(HISTORY).unwrap_or_default();
         let mut errs = session::recover(&*self.pf, &self.store);
-        let cfg=self.config.lock().unwrap().clone();
-        if !cfg.enabled() || cfg.tier()==crate::config::Tier::Free {
+        let cfg = self.config.lock().unwrap().clone();
+        if !cfg.enabled() || cfg.tier() == crate::config::Tier::Free {
             errs.extend(self.per_game.lock().unwrap().revert_all(&*self.pf));
         }
         self.update(|s| {
-            s.reconcile=true;
+            s.reconcile = true;
             s.history = history;
             s.notices.extend(errs.into_iter().map(|e| format!("Could not restore after last crash: {e}")));
         });
@@ -112,36 +113,43 @@ impl Watcher {
                 Err(RecvTimeoutError::Disconnected) => Some(Command::Stop),
                 Err(RecvTimeoutError::Timeout) => None,
             };
-            if let Some(cmd)=command {
-                judged=None;
+            if let Some(cmd) = command {
+                judged = None;
                 // A settings restart is not a completed game or a valid benchmark.
                 drop(capture.take());
-                monitor=None;
-                let mut errs=if let Some(s)=current.take(){s.end(&*self.pf,&self.store)}
-                    else {session::recover(&*self.pf,&self.store)};
-                if matches!(cmd,Command::Stop) {
-                    for err in &errs {crate::log_line(&format!("Restore pending: {err}"));}
-                    self.update(|sh|sh.session=None);
+                monitor = None;
+                let mut errs = if let Some(s) = current.take() {
+                    s.end(&*self.pf, &self.store)
+                } else {
+                    session::recover(&*self.pf, &self.store)
+                };
+                if matches!(cmd, Command::Stop) {
+                    for err in &errs {
+                        crate::log_line(&format!("Restore pending: {err}"));
+                    }
+                    self.update(|sh| sh.session = None);
                     return;
                 }
-                let cfg=self.config.lock().unwrap().clone();
-                let mut pg=self.per_game.lock().unwrap();
-                if !cfg.enabled() || cfg.tier()==crate::config::Tier::Free {
+                let cfg = self.config.lock().unwrap().clone();
+                let mut pg = self.per_game.lock().unwrap();
+                if !cfg.enabled() || cfg.tier() == crate::config::Tier::Free {
                     errs.extend(pg.revert_all(&*self.pf));
                 } else {
                     for t in &self.catalog.tweak {
-                        if !cfg.active(t) && pg.entries.iter().any(|e|e.tweak==t.id){
-                            errs.extend(pg.revert_tweak(&*self.pf,&t.id));
+                        if !cfg.active(t) && pg.entries.iter().any(|e| e.tweak == t.id) {
+                            errs.extend(pg.revert_tweak(&*self.pf, &t.id));
                         }
                     }
                 }
                 drop(pg);
-                self.update(|sh|{
-                    sh.session=None;
-                    if let Command::Restore(mut earlier)=cmd {
+                self.update(|sh| {
+                    sh.session = None;
+                    if let Command::Restore(mut earlier) = cmd {
                         earlier.extend(errs);
-                        sh.restore_result=Some(earlier);
-                    } else {sh.notices.extend(errs);}
+                        sh.restore_result = Some(earlier);
+                    } else {
+                        sh.notices.extend(errs);
+                    }
                 });
             }
             self.tick(&mut current, &mut capture, &mut monitor, &mut judged);
@@ -157,11 +165,17 @@ impl Watcher {
         (self.on_change)();
     }
 
-    fn tick(&self, current: &mut Option<Session>, capture: &mut Option<Capture>, monitor: &mut Option<crate::performance::Monitor>, judged: &mut Option<(u32, Instant)>) {
+    fn tick(
+        &self,
+        current: &mut Option<Session>,
+        capture: &mut Option<Capture>,
+        monitor: &mut Option<crate::performance::Monitor>,
+        judged: &mut Option<(u32, Instant)>,
+    ) {
         if let Some(s) = current.as_mut() {
             if s.alive(&*self.pf) {
                 s.tick(&*self.pf);
-                let sample=monitor.get_or_insert_with(crate::performance::Monitor::new).read(&*self.pf,s.pid);
+                let sample = monitor.get_or_insert_with(crate::performance::Monitor::new).read(&*self.pf, s.pid);
                 s.summary.add(sample);
                 let n = s.purges;
                 let fps = capture.as_ref().map(capture_fps);
@@ -175,7 +189,7 @@ impl Watcher {
                 return;
             }
             let s = current.take().unwrap();
-            *monitor=None;
+            *monitor = None;
             self.finish_capture(&s, capture.take());
             let errs = s.end(&*self.pf, &self.store);
             self.update(|sh| {
@@ -194,7 +208,16 @@ impl Watcher {
             let shared = self.shared.lock().unwrap();
             let pf = &self.pf;
             let pid = fg.pid;
-            let v = classify(&fg.exe_path, fg.fullscreen, fg.coverage, &|| pf.uses_graphics_api(pid), &self.db, &self.tags, &shared.installed, &cfg.prefs());
+            let v = classify(
+                &fg.exe_path,
+                fg.fullscreen,
+                fg.coverage,
+                &|| pf.uses_graphics_api(pid),
+                &self.db,
+                &self.tags,
+                &shared.installed,
+                &cfg.prefs(),
+            );
             v
         };
         let game = match verdict {
@@ -217,19 +240,37 @@ impl Watcher {
         }
         let cfg_snapshot = self.config.lock().unwrap().clone();
         let trial = cfg_snapshot.counts_for_trial();
-        let mut s = Session::start(&*self.pf, &self.catalog, &cfg_snapshot, &self.store, &mut self.per_game.lock().unwrap(), game.clone(), fg.pid);
+        let mut s = Session::start(
+            &*self.pf,
+            &self.catalog,
+            &cfg_snapshot,
+            &self.store,
+            &mut self.per_game.lock().unwrap(),
+            game.clone(),
+            fg.pid,
+        );
         if trial {
-            s.trial_number=Some(cfg_snapshot.sessions_played+1);
+            s.trial_number = Some(cfg_snapshot.sessions_played + 1);
             cfg_snapshot.event("trial-start");
         }
-        let gpu=self.shared.lock().unwrap().hardware.as_ref().map(|h|h.gpu_name.clone()).unwrap_or_default();
-        s.context=crate::performance::context(&game.exe_path,&gpu);
+        let gpu = self.shared.lock().unwrap().hardware.as_ref().map(|h| h.gpu_name.clone()).unwrap_or_default();
+        s.context = crate::performance::context(&game.exe_path, &gpu);
         let icon = self.pf.exe_icon(&game.exe_path, 64);
         *capture = start_capture(fg.pid);
         let history: Vec<crate::frames::Record> = self.store.load(HISTORY).unwrap_or_default();
         let usual = crate::frames::usual(&history, &crate::platform::file_name_lower(&game.exe_path));
         let fps = capture.as_ref().map(capture_fps);
-        let view = SessionView { sample:Default::default(), game, icon, applied: s.applied.clone(), started: s.started, purges: 0, trial, fps, usual };
+        let view = SessionView {
+            sample: Default::default(),
+            game,
+            icon,
+            applied: s.applied.clone(),
+            started: s.started,
+            purges: 0,
+            trial,
+            fps,
+            usual,
+        };
         *current = Some(s);
         self.update(|sh| sh.session = Some(view));
     }
@@ -256,20 +297,36 @@ fn start_capture(_pid: u32) -> Option<Capture> {
 #[cfg(windows)]
 fn capture_fps(c: &Capture) -> Fps {
     let st = c.stats();
-    Fps { live: c.live_fps(), avg: st.avg_fps(), low1: st.low_fps(1.0), low01: st.low_fps(0.1), stutters: st.stutters, frames: st.frames }
+    Fps {
+        live: c.live_fps(),
+        avg: st.avg_fps(),
+        low1: st.low_fps(1.0),
+        low01: st.low_fps(0.1),
+        stutters: st.stutters,
+        frames: st.frames,
+    }
 }
 #[cfg(not(windows))]
 fn capture_fps(_c: &Capture) -> Fps {
-    Fps { live: 241.0, avg: 236.0, low1: 168.0, low01: 132.0, stutters: 1, frames: 4000 }
+    Fps {
+        live: 241.0,
+        avg: 236.0,
+        low1: 168.0,
+        low01: 132.0,
+        stutters: 1,
+        frames: 4000,
+    }
 }
 
 impl Watcher {
     /// Stop counting frames and keep the session in the history if it was long enough.
     fn finish_capture(&self, s: &Session, capture: Option<Capture>) {
-        let unavailable = || self.update(|sh| {
-            sh.last_game = None;
-            sh.missing_trial = s.trial_number;
-        });
+        let unavailable = || {
+            self.update(|sh| {
+                sh.last_game = None;
+                sh.missing_trial = s.trial_number;
+            })
+        };
         let Some(c) = capture else { return unavailable() };
         #[cfg(windows)]
         let stats = c.finish();
@@ -292,11 +349,11 @@ impl Watcher {
         let mut history: Vec<crate::frames::Record> = self.store.load(HISTORY).unwrap_or_default();
         let usual = crate::frames::usual(&history, &exe);
         record.baseline = s.baseline;
-        record.preset=s.preset.clone();
-        record.summary=s.summary;
-        let gpu=self.shared.lock().unwrap().hardware.as_ref().map(|h|h.gpu_name.clone()).unwrap_or_default();
-        if s.context==crate::performance::context(&s.game.exe_path,&gpu) {
-            record.context=s.context.clone();
+        record.preset = s.preset.clone();
+        record.summary = s.summary;
+        let gpu = self.shared.lock().unwrap().hardware.as_ref().map(|h| h.gpu_name.clone()).unwrap_or_default();
+        if s.context == crate::performance::context(&s.game.exe_path, &gpu) {
+            record.context = s.context.clone();
         }
         let before = record.reference(&history).cloned();
         history.push(record.clone());
@@ -304,33 +361,45 @@ impl Watcher {
             let extra = history.len() - HISTORY_MAX;
             history.drain(..extra);
         }
-        if let Err(err)=self.store.save(HISTORY,&history){
-            self.update(|sh|sh.notices.push(format!("Could not save report. Trial preserved. {err}")));
+        if let Err(err) = self.store.save(HISTORY, &history) {
+            self.update(|sh| sh.notices.push(format!("Could not save report. Trial preserved. {err}")));
             return;
         }
-        let mut charged=None;
-        let mut errors=vec![];
-        if qualifies(s.trial_number,record.minutes,record.frames,s.pro_applied(&self.catalog)) {
-            let mut cfg=self.config.lock().unwrap();
-            if cfg.counts_for_trial() && Some(cfg.sessions_played+1)==s.trial_number {
-                cfg.sessions_played+=1;
-                if let Err(err)=self.store.save("config.json",&*cfg){
-                    cfg.sessions_played-=1;
+        let mut charged = None;
+        let mut errors = vec![];
+        if qualifies(s.trial_number, record.minutes, record.frames, s.pro_applied(&self.catalog)) {
+            let mut cfg = self.config.lock().unwrap();
+            if cfg.counts_for_trial() && Some(cfg.sessions_played + 1) == s.trial_number {
+                cfg.sessions_played += 1;
+                if let Err(err) = self.store.save("config.json", &*cfg) {
+                    cfg.sessions_played -= 1;
                     errors.push(err);
                 } else {
-                    charged=s.trial_number;
-                    cfg.event(if cfg.tier()==crate::config::Tier::Free {"trial-third-end"}else{"trial-end"});
+                    charged = s.trial_number;
+                    cfg.event(if cfg.tier() == crate::config::Tier::Free {
+                        "trial-third-end"
+                    } else {
+                        "trial-end"
+                    });
                 }
             }
         }
-        let expired=charged==Some(crate::config::TRIAL_SESSIONS);
-        if expired {errors.extend(self.per_game.lock().unwrap().revert_all(&*self.pf));}
-        self.update(|sh|{
+        let expired = charged == Some(crate::config::TRIAL_SESSIONS);
+        if expired {
+            errors.extend(self.per_game.lock().unwrap().revert_all(&*self.pf));
+        }
+        self.update(|sh| {
             sh.notices.extend(errors);
-            sh.history=history;
-            sh.report_id+=1;
-            sh.reconcile|=expired;
-            sh.last_game=Some(LastGame { record, usual, before, trial_number:charged });
+            sh.history = history;
+            sh.report_id += 1;
+            sh.reconcile |= expired;
+            sh.last_game = Some(LastGame {
+                preserved: s.trial_number.is_some() && charged.is_none(),
+                record,
+                usual,
+                before,
+                trial_number: charged,
+            });
         });
     }
 }
@@ -367,15 +436,15 @@ pub fn scan_installed() -> Vec<Installed> {
     }
 }
 
-fn qualifies(trial: Option<u32>, minutes:f64, frames:u64, applied:bool)->bool {
-    trial.is_some() && minutes>=5.0 && frames>=600 && applied
+fn qualifies(trial: Option<u32>, minutes: f64, frames: u64, applied: bool) -> bool {
+    trial.is_some() && minutes >= 5.0 && frames >= 600 && applied
 }
 
 #[test]
-fn charges_only_measured_pro_runs(){
-    assert!(!qualifies(None,10.,2000,true));
-    assert!(!qualifies(Some(1),4.99,50000,true));
-    assert!(!qualifies(Some(2),10.,599,true));
-    assert!(!qualifies(Some(3),10.,50000,false));
-    assert!(qualifies(Some(3),5.,600,true));
+fn charges_only_measured_pro_runs() {
+    assert!(!qualifies(None, 10., 2000, true));
+    assert!(!qualifies(Some(1), 4.99, 50000, true));
+    assert!(!qualifies(Some(2), 10., 599, true));
+    assert!(!qualifies(Some(3), 10., 50000, false));
+    assert!(qualifies(Some(3), 5., 600, true));
 }

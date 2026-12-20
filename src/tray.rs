@@ -7,6 +7,7 @@ use std::sync::mpsc::Sender;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    Report,
     RestoreAll,
     Quit,
 }
@@ -22,6 +23,7 @@ impl Tray {
         Tray {}
     }
     pub fn set_active(&self, _active: bool, _tip: &str) {}
+    pub fn report(&self,_message:&str) {}
     pub fn remove(&self) {}
 }
 
@@ -57,6 +59,16 @@ impl Tray {
                 let _ = Shell_NotifyIconW(NIM_DELETE, &d);
             }
         }
+    }
+
+    pub fn report(&self,message:&str){
+        use windows::Win32::{Foundation::HWND,UI::Shell::*};
+        let h=self.hwnd.load(std::sync::atomic::Ordering::SeqCst);
+        if h==0{return;}
+        let mut data=NOTIFYICONDATAW{cbSize:std::mem::size_of::<NOTIFYICONDATAW>() as u32,hWnd:HWND(h as *mut _),uID:1,uFlags:NIF_INFO,..Default::default()};
+        for (dst,c) in data.szInfoTitle.iter_mut().zip("LeanFPS · Performance".encode_utf16()){*dst=c;}
+        for (dst,c) in data.szInfo.iter_mut().take(255).zip(message.encode_utf16()){*dst=c;}
+        unsafe{let _=Shell_NotifyIconW(NIM_MODIFY,&data);}
     }
 
     /// Switch icon and tooltip. Safe to call from any thread.
@@ -161,6 +173,7 @@ mod win {
             MSG_TRAY => {
                 match (lp.0 as u32) & 0xffff {
                     WM_LBUTTONUP | WM_LBUTTONDBLCLK => send(TrayEvent::Open),
+                    0x405 => send(TrayEvent::Report), // NIN_BALLOONUSERCLICK
                     WM_RBUTTONUP => menu(hwnd),
                     _ => {}
                 }

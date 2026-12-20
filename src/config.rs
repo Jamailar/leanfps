@@ -11,6 +11,7 @@ pub const PRICE: &str = "$19";
 #[serde(default)]
 pub struct Config {
     pub usage_events: bool,
+    pub report_notifications: bool,
     pub preset: String,
     /// Tweaks the user switched away from the preset.
     pub overrides: BTreeMap<String, bool>,
@@ -19,7 +20,7 @@ pub struct Config {
     /// Apps the user confirmed are / are not games, by lower-case exe file name.
     pub confirmed_games: HashSet<String>,
     pub not_games: HashSet<String>,
-    /// Game sessions started so far; the first few get every Pro feature.
+    /// Settled trial runs, including credits used in earlier versions.
     pub sessions_played: u32,
     /// A verified Pro license is on this PC (`license.json`, checked in `license`). Never
     /// saved: it is worked out again from the signed file on every start.
@@ -43,6 +44,7 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             usage_events: false,
+            report_notifications: false,
             preset: "recommended".into(),
             overrides: BTreeMap::new(),
             user_genres: HashMap::new(),

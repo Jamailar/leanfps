@@ -3,6 +3,8 @@
 //! Look and feel follow the app icon: a graphite tile with a mint "leaning L". Both themes share
 //! the mint gradient; dark mode keeps the icon's graphite, light mode puts the same mint on paper.
 
+mod reports;
+use reports::{Reports,Test};
 use crate::catalog::{Catalog, Genre, Risk, Scope, Tweak};
 use crate::config::{Config, Tier, PRICE};
 use crate::engine::{Engine, TweakState};
@@ -19,7 +21,7 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-pub const WINDOW_SIZE: [f32; 2] = [380.0, 660.0];
+pub const WINDOW_SIZE: [f32; 2] = [444.0, 716.0];
 
 // ------------------------------------------------------------------------ theme
 
@@ -157,7 +159,7 @@ pub struct App {
     config: Arc<Mutex<Config>>,
     shared: Arc<Mutex<Shared>>,
     store: Store,
-    per_game: Arc<Mutex<crate::pergame::PerGame>>,
+    reports: Reports,
     tx: Sender<Command>,
     icons: HashMap<String, TextureHandle>,
     expanded: HashSet<String>,
@@ -218,7 +220,6 @@ impl App {
         config: Arc<Mutex<Config>>,
         shared: Arc<Mutex<Shared>>,
         store: Store,
-        per_game: Arc<Mutex<crate::pergame::PerGame>>,
         tx: Sender<Command>,
         licenses: Arc<Licenses>,
     ) -> App {
@@ -246,7 +247,7 @@ impl App {
             config,
             shared,
             store,
-            per_game,
+            reports: Reports { target: 120, ..Default::default() },
             tx,
             icons: HashMap::new(),
             expanded: HashSet::new(),
@@ -495,6 +496,7 @@ impl App {
     }
 
     fn set_preset(&mut self, preset: &str) {
+        self.reports.test=Test::Idle;
         self.config.lock().unwrap().set_preset(preset);
         self.save_config();
         match self.sync(){
@@ -504,6 +506,7 @@ impl App {
     }
 
     fn toggle(&mut self, t: &Tweak, on: bool) {
+        self.reports.test=Test::Idle;
         self.config.lock().unwrap().set_wanted(t, on);
         self.save_config();
         if let Err(e)=self.sync(){self.notify(e,false);}
@@ -588,6 +591,7 @@ impl App {
             ui.ctx().request_repaint();
         }
         if flip {
+            self.reports.test=Test::Idle;
             self.set_paused(on);
         }
     }
@@ -604,6 +608,7 @@ impl App {
     }
 
     fn restore_all(&mut self) {
+        self.reports.test=Test::Idle;
         let mut errors=Vec::new();
         {
             let mut cfg=self.config.lock().unwrap();
@@ -781,7 +786,7 @@ impl App {
                     ui.vertical(|ui| {
                         ui.label(overline("Waiting for a game", p.faint));
                         ui.label(RichText::new("No game running").font(FontId::new(16.0, semi())).color(p.text));
-                        ui.label(RichText::new("Start a game. LeanFPS detects it and optimizes while you play.").small().color(p.muted));
+                        ui.label(RichText::new("Start a game to measure performance.").small().color(p.muted));
                     });
                 });
                 let last = self.shared.lock().unwrap().last_game.clone();
@@ -792,6 +797,7 @@ impl App {
                     }
                 }
                 if let Some(last) = last {
+                    if ghost_button(ui,"View performance report").clicked(){self.reports.tab=1;}
                     let r = &last.record;
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
@@ -804,6 +810,7 @@ impl App {
                         ui.add_space(4.0);
                         stutter_summary(ui, r.low01_fps, r.stutters, r.minutes, r.stutters_per_min() > 2.0);
                     }
+                    if last.preserved { ui.label("Trial preserved · Requires 5 measured minutes, 600 frames and an applied Pro optimization."); }
                     if let Some(n) = last.trial_number {
                         ui.strong(format!("Pro trial · {n} of {}", crate::config::TRIAL_SESSIONS));
                         if n == crate::config::TRIAL_SESSIONS && self.config.lock().unwrap().tier() == Tier::Free {
@@ -827,7 +834,7 @@ impl App {
                 }
                 if !paused {
                     ui.small("For a baseline, switch optimization off and play the same scene for 60+ seconds. No trial used.");
-                } else if self.config.lock().unwrap().first_run_done && ghost_button(ui, "Turn on for the next run").clicked() {
+                } else if matches!(self.reports.test,Test::Idle) && self.config.lock().unwrap().first_run_done && ghost_button(ui, "Turn on for the next run").clicked() {
                     self.set_paused(false);
                 }
                 if installed > 0 {
@@ -893,6 +900,8 @@ impl App {
                 ui.add_space(4.0);
                 ui.label(RichText::new("Pick its type for extra optimizations").small().color(p.warn));
             }
+            if s.trial {ui.small("Pro trial · counts after 5 measured min with an active Pro change");}
+            reports::metrics(ui,s.sample);
             if let Some(f) = s.fps.filter(|f| f.frames > 0) {
                 ui.add_space(10.0);
                 stats(ui, &[(format!("{:.0}", f.live), "FPS now"), (format!("{:.0}", f.avg), "Average"), (format!("{:.0}", f.low1), "1% low")]);
@@ -1382,14 +1391,20 @@ impl eframe::App for App {
             (sh.restore_result.take(),std::mem::take(&mut sh.reconcile))
         };
         if let Some(errors)=restore {
+            if matches!(self.reports.test,Test::Restoring){
+                self.reports.test=if errors.is_empty(){Test::Baseline}else{Test::Idle};
+            }
+            self.reports.issue=errors.first().cloned();
             if errors.is_empty(){self.notify("Restore completed. Restart-required settings need a reboot.",true);}
             else {self.notify(format!("Restore pending. Retry Restore all. {}",errors.join("; ")),false);}
         }
         if expired {self.clean_locked();}
+        self.report_ready();
         self.license_events(ctx);
         while let Ok(ev) = self.tray_rx.try_recv() {
             match ev {
-                TrayEvent::Open => {
+                TrayEvent::Open | TrayEvent::Report => {
+                    if ev==TrayEvent::Report{self.reports.tab=1;}
                     ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
                     ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
                     ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -1426,6 +1441,7 @@ impl eframe::App for App {
             self.seen_version = version;
             let notices: Vec<String> = std::mem::take(&mut self.shared.lock().unwrap().notices);
             if let Some(n) = notices.first() {
+                self.reports.issue=Some(n.clone());
                 self.notify(n.clone(), false);
             }
         }
@@ -1442,6 +1458,7 @@ impl eframe::App for App {
             ui.set_min_size(ui.available_size());
             let width = ui.available_width();
             self.header(ui, tier);
+            self.navigation(ui);
             ui.add_space(12.0);
             let footer_h = 56.0;
             let cat = self.catalog().clone();
@@ -1452,23 +1469,40 @@ impl eframe::App for App {
                 .filter(|id| matches!(self.state(id), TweakState::Applied | TweakState::AlreadySet | TweakState::Unavailable(_)))
                 .count();
             let progress = (!wanted.is_empty()).then_some((done, wanted.len()));
-            egui::ScrollArea::vertical().max_height(ui.available_height() - footer_h).auto_shrink([false, false]).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt(self.reports.tab).max_height(ui.available_height() - footer_h).auto_shrink([false, false]).show(ui, |ui| {
                 ui.set_max_width(width);
                 // Room for the card shadows at the top.
                 ui.add_space(2.0);
-                if !first_run {self.power_card(ui, &cat, &cfg);}
+                if let Some(e)=&self.reports.issue {ui.colored_label(p.warn,format!("Needs attention · {e}"));}
+                if self.reports.tab==1 {self.performance_page(ui,has_session);return;}
+                if self.reports.tab==2 {self.games_page(ui,&cat,&cfg);return;}
+                if self.reports.tab==3 {
+                    self.updates(ui);
+                    self.usage_choice(ui);
+                    let mut notify=cfg.report_notifications;
+                    if check(ui,&mut notify,"Notify me after a game").clicked(){
+                        self.config.lock().unwrap().report_notifications=notify;
+                        self.save_config();
+                    }
+                    ui.separator();
+                    ui.heading("Optimization settings");
+                    if first_run {ui.label("Confirm Optimize on Home to enable changes.");}
+                } else {
+                if !first_run {self.power_card(ui, &cat, &cfg);}else{self.welcome(ui);}
+                ui.add_space(8.);
+                self.test_panel(ui,has_session);
                 ui.add_space(12.0);
                 self.game_card(ui);
                 ui.add_space(12.0);
                 self.candidate(ui);
-                if first_run {
-                    self.welcome(ui);
-                    ui.add_space(14.0);
+                if !has_session && self.shared.lock().unwrap().last_game.is_some() {
+                    ui.small("Reports and hardware checks are under Performance.");
+                }
                 }
                 // With the main switch off the choices stay visible but can't be changed.
                 ui.add_enabled_ui(cfg.first_run_done && !cfg.paused, |ui| {
                     self.preset_row(ui);
-                    self.readiness_section(ui, &cat, &cfg);
+                    if self.reports.tab==0 { return; }
                     if self.all_settings_toggle(ui, &cat, &cfg, progress) {
                         let by = |f: &dyn Fn(&Tweak) -> bool| cat.tweak.iter().filter(|t| f(t)).cloned().collect::<Vec<_>>();
                         self.group(ui, "System", "Changed once, kept until you undo them.", by(&|t| t.scope == Scope::Persistent), progress);
