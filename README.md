@@ -225,7 +225,12 @@ window, selftest, CI, Pro license key activation. Next: code signing.
 
 ## Pro license
 
-Pro is available on [leanfps.com/pro](https://leanfps.com/pro/). The buyer gets a key by email and
+Buy Pro ($19 for 3 PCs) or Family ($39 for 10 PCs) in the app without signing in.
+Stripe handles payment. Windows DPAPI protects the pending order for up to 24 hours.
+Reopening the app resumes verification and activation. Optional email sign-in supports
+linked licenses and device removal. Promotional reminders can be disabled in Settings.
+
+Pro is also available on [leanfps.com/pro](https://leanfps.com/pro/). The buyer gets a key by email and
 enters it with **Enter key** (footer) or *Settings > License*. `src/license.rs` activates it
 through the license server (`https://api.hyperchaos.dev/leanfps/v1/licenses/...`) and saves the signed file as `license.json` in
 the data folder. Every start verifies it offline (Ed25519, public keys in `PUBLIC_KEYS`);

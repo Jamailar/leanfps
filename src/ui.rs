@@ -3,6 +3,8 @@
 //! Look and feel follow the app icon: a graphite tile with a mint "leaning L". Both themes share
 //! the mint gradient; dark mode keeps the icon's graphite, light mode puts the same mint on paper.
 
+mod commerce;
+use commerce::{Commerce,Panel};
 mod reports;
 use reports::{Reports,Test};
 use crate::catalog::{Catalog, Genre, Risk, Scope, Tweak};
@@ -159,6 +161,7 @@ pub struct App {
     config: Arc<Mutex<Config>>,
     shared: Arc<Mutex<Shared>>,
     store: Store,
+    shop:Commerce,
     reports: Reports,
     tx: Sender<Command>,
     icons: HashMap<String, TextureHandle>,
@@ -247,6 +250,7 @@ impl App {
             config,
             shared,
             store,
+            shop:Commerce::load(),
             reports: Reports { target: 120, ..Default::default() },
             tx,
             icons: HashMap::new(),
@@ -296,6 +300,7 @@ impl App {
             changed
         };
         if changed {
+            if pro && self.shared.lock().unwrap().session.is_some(){self.shop.defer_sync=true;return;}
             if let Err(err)=self.sync(){self.notify(err,false);}
         }
     }
@@ -311,6 +316,7 @@ impl App {
                     self.config.lock().unwrap().event("activated");
                     self.activation = None;
                     self.set_license(state);
+                    self.shop.panel=Panel::Success;
                     self.notify("LeanFPS Pro is active on this PC. Thank you!", true);
                 }
                 LicenseEvent::Activated(Err(e)) => {
@@ -401,8 +407,7 @@ impl App {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if ui.link(RichText::new(format!("Buy a key ({PRICE})")).small()).clicked() {
-                    self.config.lock().unwrap().event("upgrade-click");
-                    open_url(crate::license::BUY_URL);
+                    close=true;self.plans("from-key");
                 }
                 ui.label(RichText::new("·").small().color(p.faint));
                 if ui.link(RichText::new("Lost your key?").small()).clicked() {
@@ -638,7 +643,7 @@ impl App {
                 self.theme_button(ui);
                 ui.add_space(2.0);
                 match tier {
-                    Tier::Pro => pill(ui, "PRO", p.pro, p.pro_soft),
+                    Tier::Pro => pill(ui, if self.license.payload().is_some_and(|p|p.plan=="family"){"FAMILY"}else{"PRO"}, p.pro, p.pro_soft),
                     Tier::Trial { left } => pill(ui, &format!("Pro trial · {left} game{} left", if left == 1 { "" } else { "s" }), p.pro, p.pro_soft),
                     Tier::Free => pill(ui, "Free", p.muted, p.well),
                 }
@@ -805,7 +810,8 @@ impl App {
                         ui.label(RichText::new(&r.name).small().color(p.text));
                     });
                     ui.add_space(2.0);
-                    stats(ui, &[(format!("{:.0}", r.avg_fps), "FPS average"), (format!("{:.0}", r.low1_fps), "FPS 1% low"), (format!("{:.0}", r.minutes), "Minutes")]);
+                    let growth=Commerce::animate(ui,self.shop.report) as f64;
+                    stats(ui, &[(format!("{:.0}", r.avg_fps*growth), "FPS average"), (format!("{:.0}", r.low1_fps*growth), "FPS 1% low"), (format!("{:.0}", r.minutes), "Minutes")]);
                     if r.frames > 0 {
                         ui.add_space(4.0);
                         stutter_summary(ui, r.low01_fps, r.stutters, r.minutes, r.stutters_per_min() > 2.0);
@@ -816,8 +822,7 @@ impl App {
                         if n == crate::config::TRIAL_SESSIONS && self.config.lock().unwrap().tier() == Tier::Free {
                             ui.label("Trial complete. Free settings stay available. Keep game profiles and Pro tweaks for $19 once.");
                             if primary_button(ui, "Unlock Pro · $19").clicked() {
-                                self.config.lock().unwrap().event("upgrade-click");
-                                open_url(crate::license::BUY_URL);
+                                self.plans("from-summary");
                             }
                         }
                     }
@@ -1027,7 +1032,7 @@ impl App {
             cfg.first_run_done=true; cfg.paused=false;
             self.catalog().tweak.iter().filter(|t| t.scope == Scope::Persistent && cfg.active(t)).count()
         };
-        let mut go = false;
+        let mut go = false;let mut measure=false;
         egui::Frame::NONE
             .fill(p.accent_soft)
             .stroke(Stroke::new(1.0, p.accent_line))
@@ -1035,6 +1040,12 @@ impl App {
             .inner_margin(Margin::same(14))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
+                if matches!(self.config.lock().unwrap().tier(),Tier::Trial{..}){
+                    ui.strong("3 Pro sessions · No account or card needed");
+                    ui.small("Try game presets, background controls and cloud limits. Measure first or start optimizing now.");
+                    let t=Commerce::animate(ui,Some(*self.shop.intro.get_or_insert_with(Instant::now)));
+                    ui.add(egui::ProgressBar::new(t).desired_height(3.));
+                }
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
                         ui.set_max_width(ui.available_width() - 104.0);
@@ -1048,8 +1059,12 @@ impl App {
                 });
                 ui.add_space(6.0);
                 self.usage_choice(ui);
+                if ui.link("Measure only · keep current settings").clicked(){measure=true;}
                 check(ui, &mut self.autostart_choice, "Start with Windows and optimize games automatically");
             });
+        if measure {
+            let mut c=self.config.lock().unwrap();c.first_run_done=true;c.paused=true;c.event("measure-only");drop(c);self.save_config();
+        }
         if go {
             self.config.lock().unwrap().event("first-optimize");
             {
@@ -1295,8 +1310,12 @@ impl App {
                 // The switch sits at a fixed spot on the right, centered on the text beside it.
                 let sw_rect = Rect::from_center_size(pos2(full.right() - 19.0, text_rect.center().y), Vec2::new(38.0, 22.0));
                 chevron(ui.painter(), pos2(sw_rect.left() - 14.0, sw_rect.center().y), open, if hovered || open { p.muted } else { p.faint });
-                let sw = ui.put(sw_rect, |ui: &mut Ui| ui.add_enabled(!locked && !unavailable, Toggle(&mut on)));
-                if sw.changed() {
+                let sw = if locked&&!unavailable {
+                    let resp=ui.put(sw_rect,egui::Button::new("Pro").small());
+                    if resp.clicked(){self.plans("from-locked");}
+                    resp
+                }else{ui.put(sw_rect, |ui: &mut Ui| ui.add_enabled(!locked && !unavailable, Toggle(&mut on)))};
+                if !locked&&sw.changed() {
                     self.toggle(t, on);
                 }
                 if open {
@@ -1346,11 +1365,11 @@ impl App {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if tier != Tier::Pro {
-                    if primary_button(ui, &format!("Unlock Pro · {PRICE}")).on_hover_text("One-time payment on leanfps.com. Opens your browser.").clicked() {
-                        self.config.lock().unwrap().event("upgrade-click");
-                    open_url(crate::license::BUY_URL);
+                    let label=if self.shop.pending.is_some(){"My order"}else{"Unlock Pro · $19"};
+                    if primary_button(ui,label).clicked() {
+                        self.plans("from-footer");
                     }
-                    if ghost_button(ui, "Enter key").on_hover_text("Already bought Pro? Activate it on this PC.").clicked() {
+                    if !self.shop.busy() && ghost_button(ui, "Enter key").on_hover_text("Already bought Pro? Activate it on this PC.").clicked() {
                         self.activation = Some(Activation::default());
                     }
                 }
@@ -1409,6 +1428,7 @@ impl eframe::App for App {
         if expired {self.clean_locked();}
         self.report_ready();
         self.license_events(ctx);
+        self.shopping(ctx);
         while let Ok(ev) = self.tray_rx.try_recv() {
             match ev {
                 TrayEvent::Open | TrayEvent::Report => {
@@ -1485,6 +1505,7 @@ impl eframe::App for App {
                 if self.reports.tab==1 {self.performance_page(ui,has_session);return;}
                 if self.reports.tab==2 {self.games_page(ui,&cat,&cfg);return;}
                 if self.reports.tab==3 {
+                    self.commerce_settings(ui,&cfg);
                     self.network_panel(ui,&cfg,has_session);
                     self.updates(ui);
                     self.usage_choice(ui);
@@ -1497,6 +1518,12 @@ impl eframe::App for App {
                     ui.heading("Optimization settings");
                     if first_run {ui.label("Confirm Optimize on Home to enable changes.");}
                 } else {
+                if !has_session && self.shop.pending.is_some() && !cfg.pro{
+                    if !self.shop.pending_noted{self.shop.pending_noted=true;self.track("order-reminder-view");}
+                    if ui.button("Order pending · Check or resume payment").clicked(){self.plans("from-order");}
+                }else if !has_session&&tier==Tier::Free&&!cfg.no_prompts{
+                    if ui.link("Trial complete · See Pro and Family plans").clicked(){self.plans("from-home");}
+                }
                 if !first_run {self.power_card(ui, &cat, &cfg);}else{self.welcome(ui);}
                 ui.add_space(8.);
                 self.test_panel(ui,has_session);
@@ -1526,6 +1553,8 @@ impl eframe::App for App {
                 self.footer(ui, tier);
             });
         });
+        self.storefront(ui.ctx(),has_session);
+        if self.shop.busy(){ui.ctx().request_repaint_after(Duration::from_millis(200));}
         self.activation_dialog(ui.ctx());
         self.toast(ui.ctx());
 

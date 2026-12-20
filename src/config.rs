@@ -25,6 +25,12 @@ pub struct Config {
     pub confirmed_games: HashSet<String>,
     pub not_games: HashSet<String>,
     /// Settled trial runs, including credits used in earlier versions.
+    pub trial_seen:u32,
+    pub trial_minutes:f64,
+    pub trial_actions:u32,
+    pub trial_last:u64,
+    pub no_prompts:bool,
+    pub weekly_seen:u64,
     pub sessions_played: u32,
     /// A verified Pro license is on this PC (`license.json`, checked in `license`). Never
     /// saved: it is worked out again from the signed file on every start.
@@ -58,6 +64,7 @@ impl Default for Config {
             user_genres: HashMap::new(),
             confirmed_games: HashSet::new(),
             not_games: HashSet::new(),
+            trial_seen:0,trial_minutes:0.,trial_actions:0,trial_last:0,no_prompts:false,weekly_seen:0,
             sessions_played: 0,
             pro: false,
             first_run_done: false,

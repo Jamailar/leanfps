@@ -432,8 +432,13 @@ impl Watcher {
         if qualifies(s.trial_number, record.minutes, record.frames, s.pro_applied(&self.catalog)) {
             let mut cfg = self.config.lock().unwrap();
             if cfg.counts_for_trial() && Some(cfg.sessions_played + 1) == s.trial_number {
+                let previous=(cfg.trial_minutes,cfg.trial_actions,cfg.trial_last);
+                cfg.trial_minutes+=record.minutes;
+                cfg.trial_actions+=record.optimizations as u32;
+                cfg.trial_last=record.started;
                 cfg.sessions_played += 1;
                 if let Err(err) = self.store.save("config.json", &*cfg) {
+                    (cfg.trial_minutes,cfg.trial_actions,cfg.trial_last)=previous;
                     cfg.sessions_played -= 1;
                     errors.push(err);
                 } else {
