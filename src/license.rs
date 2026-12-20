@@ -15,7 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub const API_BASE: &str = "https://api.hyperchaos.dev/leanfps/v1";
 pub const APP_SLUG: &str = "leanfps";
 /// Where the "Unlock Pro" button sends the user.
-pub const BUY_URL: &str = "https://leanfps.com/pro/";
+pub const BUY_URL: &str = "https://leanfps.com/pro/?utm_source=desktop&utm_medium=app";
 /// Find a lost key, see and remove devices.
 pub const MANAGE_URL: &str = "https://leanfps.com/license/";
 pub const FILE: &str = "license.json";

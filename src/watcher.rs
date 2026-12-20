@@ -42,6 +42,8 @@ pub struct Fps {
 #[derive(Debug, Clone)]
 pub struct LastGame {
     pub record: crate::frames::Record,
+    pub before: Option<crate::frames::Record>,
+    pub trial_number: Option<u32>,
     pub usual: Option<(f64, f64, usize)>,
 }
 
@@ -158,7 +160,7 @@ impl Watcher {
             let pf = &self.pf;
             let pid = fg.pid;
             let v = classify(&fg.exe_path, fg.fullscreen, fg.coverage, &|| pf.uses_graphics_api(pid), &self.db, &self.tags, &shared.installed, &cfg.prefs());
-            (v, matches!(cfg.tier(), Tier::Trial { .. }))
+            (v, !cfg.paused && matches!(cfg.tier(), Tier::Trial { .. }))
         };
         let game = match verdict {
             Verdict::Game(g) => g,
@@ -179,11 +181,13 @@ impl Watcher {
             self.update(|sh| sh.candidate = None);
         }
         let cfg_snapshot = self.config.lock().unwrap().clone();
-        let s = Session::start(&*self.pf, &self.catalog, &cfg_snapshot, &self.store, &mut self.per_game.lock().unwrap(), game.clone(), fg.pid);
+        let mut s = Session::start(&*self.pf, &self.catalog, &cfg_snapshot, &self.store, &mut self.per_game.lock().unwrap(), game.clone(), fg.pid);
         if trial && *counted != Some(fg.pid) {
             *counted = Some(fg.pid);
             let mut cfg = self.config.lock().unwrap();
             cfg.sessions_played += 1;
+            s.trial_number = Some(cfg.sessions_played);
+            cfg.event("trial-start");
             let _ = self.store.save("config.json", &*cfg);
         }
         let icon = self.pf.exe_icon(&game.exe_path, 64);
@@ -228,6 +232,10 @@ fn capture_fps(_c: &Capture) -> Fps {
 impl Watcher {
     /// Stop counting frames and keep the session in the history if it was long enough.
     fn finish_capture(&self, s: &Session, capture: Option<Capture>) {
+        if s.trial_number.is_some() {
+            let cfg = self.config.lock().unwrap();
+            cfg.event(if s.trial_number == Some(crate::config::TRIAL_SESSIONS) { "trial-third-end" } else { "trial-end" });
+        }
         let Some(c) = capture else { return };
         #[cfg(windows)]
         let stats = c.finish();
@@ -246,16 +254,18 @@ impl Watcher {
             .unwrap_or(0)
             .saturating_sub(s.started.elapsed().as_secs());
         let ok = s.applied.iter().filter(|a| a.result.is_ok()).count();
-        let record = crate::frames::Record::from_stats(&exe, &s.game.name, started, &stats, ok);
+        let mut record = crate::frames::Record::from_stats(&exe, &s.game.name, started, &stats, ok);
         let mut history: Vec<crate::frames::Record> = self.store.load(HISTORY).unwrap_or_default();
         let usual = crate::frames::usual(&history, &exe);
+        record.baseline = s.baseline;
+        let before = record.reference(&history).cloned();
         history.push(record.clone());
         if history.len() > HISTORY_MAX {
             let extra = history.len() - HISTORY_MAX;
             history.drain(..extra);
         }
         let _ = self.store.save(HISTORY, &history);
-        self.update(|sh| sh.last_game = Some(LastGame { record, usual }));
+        self.update(|sh| sh.last_game = Some(LastGame { record, usual, before, trial_number: s.trial_number }));
     }
 }
 

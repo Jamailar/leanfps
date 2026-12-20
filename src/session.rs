@@ -35,6 +35,8 @@ fn is_access_denied(err: &str) -> bool {
 
 pub struct Session {
     pub game: GameInfo,
+    pub baseline: bool,
+    pub trial_number: Option<u32>,
     pub pid: u32,
     pub started: Instant,
     pub applied: Vec<Applied>,
@@ -56,6 +58,8 @@ pub fn should_purge_standby(mem: MemoryInfo, below_free_mb: u64, min_standby_mb:
 impl Session {
     pub fn start(pf: &dyn Platform, catalog: &Catalog, cfg: &Config, store: &Store, per_game: &mut PerGame, game: GameInfo, pid: u32) -> Session {
         let mut s = Session {
+            baseline: cfg.paused,
+            trial_number: None,
             game,
             pid,
             started: Instant::now(),

@@ -10,6 +10,7 @@ pub const PRICE: &str = "$19";
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    pub usage_events: bool,
     pub preset: String,
     /// Tweaks the user switched away from the preset.
     pub overrides: BTreeMap<String, bool>,
@@ -41,6 +42,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            usage_events: false,
             preset: "recommended".into(),
             overrides: BTreeMap::new(),
             user_genres: HashMap::new(),
@@ -144,4 +146,26 @@ mod tests {
         c.paused = false;
         assert!(c.active(hags) && c.is_custom());
     }
+}
+
+impl Config {
+    #[cfg(windows)]
+    pub fn event(&self, name: &'static str) {
+        if !self.usage_events {
+            return;
+        }
+        static RUN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        let Ok(now) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) else { return };
+        let sid = RUN.get_or_init(|| format!("desktop-{}", now.as_nanos()));
+        let body = serde_json::json!({"sid": sid, "events": [{
+            "type":"event", "name": name, "path":"/desktop/", "t":now.as_millis()
+        }]}).to_string();
+        let _ = std::thread::Builder::new().spawn(move || {
+            let _ = crate::platform::win::https_post_json(
+                &format!("{}/analytics/collect", crate::license::API_BASE), &body);
+        });
+    }
+
+    #[cfg(not(windows))]
+    pub fn event(&self, _: &'static str) {}
 }

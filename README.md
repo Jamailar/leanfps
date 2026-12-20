@@ -72,7 +72,7 @@ on leanfps.com has charts.
 | Recovers after a crash | ✅ Journal on disk; next start reverses an open session | 🟡 Restore point before every change | ❔ Not stated | ❔ Not stated | 🟡 Restore point before changes | ❔ Not stated | 🟡 Optional restore point | ❔ Not stated |
 | Anti-cheat | ✅ No injection, no overlay; uses Windows launch priority when blocked | 🟡 Says compatible, “not responsible for any bans” | ❔ Not stated | 🟡 Booster Prime “is not a cheat” | ✅ No injection, no kernel driver | ✅ “Will not cause bans” | ❔ Not stated | ✅ Part of Windows |
 | **Privacy and support** | | | | | | | | |
-| Sends nothing from your PC | ✅ No telemetry; network only to activate and refresh Pro | ❌ Registered users “cannot opt out” of usage data | ❌ May collect hardware, BIOS settings, installed games | ❔ Not stated | 🟡 Update check; usage data only if you opt in | ✅ Only activation and update checks | ❔ Not stated | ❔ Not stated |
+| Sends nothing from your PC | ✅ Optional usage events off by default | ❌ Registered users “cannot opt out” of usage data | ❌ May collect hardware, BIOS settings, installed games | ❔ Not stated | 🟡 Update check; usage data only if you opt in | ✅ Only activation and update checks | ❔ Not stated | ❔ Not stated |
 | Open source | ✅ MIT | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ MIT | ❌ |
 | Support | ✅ Email: contact@leanfps.com | 🟡 Discord only | ✅ Contact page, Discord | ✅ Razer support | ✅ Contact form | ✅ Forum, contact form | ✅ GitHub issues, Discord | ✅ Microsoft support |
 
@@ -243,7 +243,7 @@ native Rust, needs no account or launcher,
 and shows your measured FPS and 1% lows so you can judge for yourself. See the
 [comparison](https://leanfps.com/game-optimizer-comparison/).
 
-**Does it send data?** No telemetry. It only goes online to activate and refresh Pro. See the
+**Does it send data?** Usage events are off by default. Opt in to share app opens, first optimization, trial and upgrade events. Game names and measurements stay local. Pro activation and refresh use the network. See the
 [privacy policy](https://leanfps.com/privacy/).
 
 **Is it safe with anti-cheat?** No injection and no overlay; details on the

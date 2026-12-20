@@ -95,6 +95,8 @@ pub struct Record {
     #[serde(default)]
     pub stutters: u64,
     /// Session optimizations that were active.
+    #[serde(default)]
+    pub baseline: bool,
     pub optimizations: usize,
 }
 
@@ -110,6 +112,7 @@ impl Record {
             low1_fps: s.low_fps(1.0),
             low01_fps: s.low_fps(0.1),
             stutters: s.stutters,
+            baseline: false,
             optimizations,
         }
     }
@@ -482,4 +485,28 @@ mod tests {
         assert_eq!(rec.stutters, 0);
         assert_eq!(rec.stutters_per_min(), 0.0);
     }
+}
+
+impl Record {
+    pub fn reference<'a>(&self, history: &'a [Record]) -> Option<&'a Record> {
+        if self.baseline || self.minutes < MIN_RECORD_MINUTES || self.frames < 600 {
+            return None;
+        }
+        history.iter().rev().find(|r| r.baseline && r.exe == self.exe
+            && r.minutes >= MIN_RECORD_MINUTES && r.frames >= 600 && r.started < self.started)
+    }
+}
+
+#[test]
+fn comparison_needs_an_explicit_matching_baseline() {
+    let mut run = Record::from_stats("game", "Game", 10, &FrameStats::default(), 2);
+    run.minutes = 2.0;
+    run.frames = 800;
+    let mut b = run.clone();
+    b.started = 1;
+    assert!(run.reference(std::slice::from_ref(&b)).is_none());
+    b.baseline = true;
+    assert!(run.reference(std::slice::from_ref(&b)).is_some());
+    b.exe = "other".into();
+    assert!(run.reference(&[b]).is_none());
 }
