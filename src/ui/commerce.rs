@@ -134,6 +134,9 @@ impl App {
                         self.track("store-error");
                     }
                     let paid = msg.starts_with("Payment confirmed");
+                    if paid {
+                        self.payment_received();
+                    }
                     self.shop.message = msg;
                     if polling {
                         self.shop.next = Some(Instant::now() + Duration::from_secs(if paid { 180 } else { 30 }));
@@ -153,7 +156,10 @@ impl App {
                     }
                     self.shop.pending = Some(p);
                 }
-                Ok(Reply::Waiting) => {
+                Ok(Reply::Waiting(paid)) => {
+                    if paid {
+                        self.payment_received();
+                    }
                     let age = self
                         .shop
                         .pending
@@ -343,14 +349,30 @@ impl App {
             self.save_config();
         }
     }
+    fn payment_received(&mut self) {
+        if let Some(p) = &mut self.shop.pending {
+            if !p.paid {
+                p.paid = true;
+                let _ = p.save();
+                self.track("payment-received");
+            }
+        }
+    }
     fn plan_body(&mut self, ui: &mut Ui) {
         if let Some(p) = self.shop.pending.clone() {
-            ui.heading("Complete your purchase");
+            ui.heading(if p.paid { "Payment confirmed" } else { "Complete your purchase" });
             ui.label(format!("{} · {}", if p.family { "Pro Family" } else { "Pro" }, p.email));
-            ui.label(
+            if p.paid {
+                ui.label("Waiting for activation. Do not pay again. You can close this panel.");
+            } else {
+                ui.label(
                 "Complete payment in Stripe. LeanFPS checks the order and activates this PC automatically. You can close this panel.",
             );
-            if !self.shop.message.starts_with("Payment confirmed") && p.valid() && primary_button(ui, "Continue in Stripe ↗").clicked()
+            }
+            if !p.paid
+                && !self.shop.message.starts_with("Payment confirmed")
+                && p.valid()
+                && primary_button(ui, "Continue in Stripe ↗").clicked()
             {
                 self.track("checkout-resume");
                 open_url(&p.url);
@@ -600,6 +622,14 @@ fn summary_frequency() {
 
 fn attribution(source: &str, active: bool) -> &'static str {
     match (source, active) {
+        ("from-trial-one", true) => "activated-trial-one",
+        ("from-trial-one", false) => "order-trial-one",
+        ("from-trial-two", true) => "activated-trial-two",
+        ("from-trial-two", false) => "order-trial-two",
+        ("from-trial-three", true) => "activated-trial-three",
+        ("from-trial-three", false) => "order-trial-three",
+        ("from-weekly", true) => "activated-weekly",
+        ("from-weekly", false) => "order-weekly",
         ("from-summary", true) => "activated-summary",
         ("from-summary", false) => "order-summary",
         ("from-locked", true) => "activated-locked",

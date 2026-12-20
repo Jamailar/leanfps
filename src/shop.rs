@@ -15,6 +15,8 @@ pub struct Offer {
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Pending {
     pub source: String,
+    #[serde(default)]
+    pub paid: bool,
     no: String,
     token: String,
     pub url: String,
@@ -30,7 +32,7 @@ pub struct Account {
 pub enum Reply {
     Catalog(Vec<Offer>),
     Started(Pending),
-    Waiting,
+    Waiting(bool),
     Closed,
     Active(State),
     Sent,
@@ -146,6 +148,7 @@ pub fn buy(offer: Offer, email: String, auth: String, source: &str) -> Res<Reply
         &bearer(&auth),
     )?;
     let p = Pending {
+        paid: false,
         source: source.into(),
         no: field(&v, "out_trade_no")?,
         token: field(&v, "status_token")?,
@@ -201,7 +204,9 @@ pub fn poll(p: Pending, l: &Licenses) -> Res<Reply> {
         &format!("X-License-Status-Token: {}", p.token),
     )?;
     match decision(&p, &v)? {
-        Decision::Wait => Ok(Reply::Waiting),
+        Decision::Wait => Ok(Reply::Waiting(
+            p.paid || matches!(v["payment_status"].as_str(), Some("PAID" | "SUCCESS" | "SUCCEEDED")),
+        )),
         Decision::Closed => Ok(Reply::Closed),
         Decision::Activate(key) => {
             activate(l, &key, &p.email).map_err(|msg| format!("Payment confirmed. {msg} Use Enter key with your receipt if needed."))
@@ -266,7 +271,7 @@ impl Pending {
         }
         Some(p)
     }
-    fn save(&self) -> Res<()> {
+    pub fn save(&self) -> Res<()> {
         let c = cache().ok_or("Local checkout storage unavailable")?;
         c.save(CACHE, &protect(&serde_json::to_vec(self).map_err(|e| e.to_string())?, true)?)
     }
@@ -321,6 +326,7 @@ mod tests {
         assert_eq!(offers[0].price, "$19");
         assert!(offers[1].family);
         let mut p = Pending {
+            paid: false,
             source: "from-game".into(),
             email: "a@example.org".into(),
             family: true,
