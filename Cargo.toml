@@ -1,6 +1,6 @@
 [package]
 name = "leanfps"
-version = "0.4.0"
+version = "0.4.1"
 edition = "2021"
 description = "Tiny game performance optimizer for Windows"
 license = "MIT"
@@ -38,6 +38,7 @@ windows = { version = "0.62", features = [
   "Win32_Networking_WinHttp",
   "Win32_NetworkManagement_IpHelper",
   "Win32_Security",
+  "Win32_Security_Cryptography",
   "Win32_System_Console",
   "Win32_System_Performance",
   "Win32_System_Power",

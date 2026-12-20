@@ -857,6 +857,9 @@ pub fn get_version() -> Result<(u16,String),String>{
 }
 
 fn request(method:&str,url:&str,body:&str)->Result<(u16,String),String>{
+    gateway_request(method,url,body,"")
+}
+pub fn gateway_request(method:&str,url:&str,body:&str,extra:&str)->Result<(u16,String),String>{
     use ::windows::Win32::Networking::WinHttp::*;
     struct Internet(*mut c_void);
     impl Drop for Internet {
@@ -879,6 +882,15 @@ fn request(method:&str,url:&str,body:&str)->Result<(u16,String),String>{
             "request",
         )?;
         let mut headers: Vec<u16> = "Content-Type: application/json\r\nAccept: application/json\r\n".encode_utf16().collect();
+        if !extra.is_empty(){
+            if !url.starts_with("https://api.hyperchaos.dev/leanfps/v1/") || extra.contains(['\r','\n']){return Err("Invalid request".into())}
+            headers.extend(format!("{extra}\r\n").encode_utf16());
+        }
+        if url.starts_with("https://api.hyperchaos.dev/leanfps/v1/"){
+            let policy=WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+            WinHttpSetOption(Some(request.0),WINHTTP_OPTION_REDIRECT_POLICY,Some(&policy.to_ne_bytes()))
+              .map_err(|_|"Redirect policy unavailable".to_string())?;
+        }
         if url == format!("{}/analytics/collect", crate::license::API_BASE) {
             headers.extend("Origin: https://leanfps.com\r\n".encode_utf16());
         }

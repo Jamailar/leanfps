@@ -77,7 +77,7 @@ fn chart(ui: &mut Ui, records: &[Record], exe: &str) {
     }
 }
 
-fn compare_runs(ui: &mut Ui, b: &Record, r: &Record) {
+pub(super) fn compare_runs(ui: &mut Ui, b: &Record, r: &Record) {
     ui.strong("Optimization off → on");
     for (name, a, z) in [
         ("Average", b.avg_fps, r.avg_fps),
@@ -138,6 +138,7 @@ impl App {
             sh.last_game.as_ref().map(|g| g.record.clone())
         };
         let Some(r) = report else { return };
+        self.shop.report=Some(Instant::now());
         self.reports.selected = None;
         self.reports.filter.clear();
         let mut message = format!(
@@ -252,6 +253,13 @@ impl App {
             }
             return;
         };
+        let free={let c=self.config.lock().unwrap();c.tier()==Tier::Free&&!c.no_prompts};
+        if free&&!playing{
+            let hint=if r.link.poor()&&r.link.traffic[4].up>0{Some(("Try adaptive cloud upload limits","from-network"))}
+                else if r.bursts>0{Some(("Review Pro background controls","from-stutters"))}
+                else if r.link.sustained{Some(("Review laptop protection","from-heat"))}else{None};
+            if let Some((label,source))=hint{if ui.button(label).clicked(){self.plans(source);}}
+        }
         let target = &mut self.reports.target;
         card(ui, |ui| {
             ui.heading(&r.name);
@@ -453,6 +461,7 @@ fn semantic_version_order() {
 impl App {
     fn profile_panel(&mut self, ui: &mut Ui, cfg: &Config) {
         ui.heading("Game settings · Pro");
+        if cfg.tier()==Tier::Free&&ui.link("Unlock profile application").clicked(){self.plans("from-game");}
         ui.small("Close the game first. Compare a lighter preset without raising any existing setting. Restore before changing presets. Turning optimization off also restores these settings.");
         let allowed = cfg.enabled() && cfg.tier() != Tier::Free;
         if !allowed {
@@ -537,6 +546,7 @@ impl App {
         });
         self.launchers(ui);
         ui.heading("Cloud uploads · Pro");
+        if cfg.tier()==Tier::Free&&ui.link("Unlock upload controls").clicked(){self.plans("from-network");}
         ui.label("Cap each sync app during play");
         ui.small("OneDrive, Dropbox and Google Drive on this PC. Pick a rate below your available upload speed. Sync may take longer. Downloads and game traffic are not capped.");
         ui.horizontal_wrapped(|ui| {
