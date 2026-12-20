@@ -3,12 +3,12 @@
 //! so a crash or power cut is repaired on the next start ([`recover`]). Anything that could
 //! not be restored stays in the file and is retried.
 
+use crate::catalog::Priority;
 use crate::catalog::{Action, Catalog, Scope};
 use crate::config::Config;
 use crate::engine::{apply_action_recorded, revert_prior, undo_failed, Entry, GameCtx, Prior};
-use crate::pergame::PerGame;
-use crate::catalog::Priority;
 use crate::games::GameInfo;
+use crate::pergame::PerGame;
 use crate::platform::{MemoryInfo, Platform};
 use crate::store::Store;
 use std::time::{Duration, Instant};
@@ -35,6 +35,15 @@ fn is_access_denied(err: &str) -> bool {
 }
 
 pub struct Session {
+    pub network: crate::network::Guard,
+    background: Option<Action>,
+    pub quieted: u32,
+    heat: u8,
+    calm: u8,
+    pressure: u8,
+    last_stutters: u64,
+    pub bursts: u32,
+    pub game_profile: bool,
     pub game: GameInfo,
     pub baseline: bool,
     pub trial_number: Option<u32>,
@@ -60,8 +69,25 @@ pub fn should_purge_standby(mem: MemoryInfo, below_free_mb: u64, min_standby_mb:
 }
 
 impl Session {
-    pub fn start(pf: &dyn Platform, catalog: &Catalog, cfg: &Config, store: &Store, per_game: &mut PerGame, game: GameInfo, pid: u32) -> Session {
+    pub fn start(
+        pf: &dyn Platform,
+        catalog: &Catalog,
+        cfg: &Config,
+        store: &Store,
+        per_game: &mut PerGame,
+        game: GameInfo,
+        pid: u32,
+    ) -> Session {
         let mut s = Session {
+            network: Default::default(),
+            background: None,
+            quieted: 0,
+            heat: 0,
+            calm: 0,
+            pressure: 0,
+            last_stutters: 0,
+            bursts: 0,
+            game_profile: false,
             baseline: !cfg.enabled(),
             summary: Default::default(),
             context: String::new(),
@@ -79,16 +105,24 @@ impl Session {
             purges: 0,
         };
         let machine = pf.machine();
-        let eligible = |t: &&crate::catalog::Tweak| t.scope == Scope::Session && cfg.active(t)
-            && t.applies_to_genre(s.game.genre) && t.fits(&machine);
+        let eligible = |t: &&crate::catalog::Tweak| {
+            t.scope == Scope::Session && cfg.active(t) && t.applies_to_genre(s.game.genre) && t.fits(&machine)
+        };
         // One priority write per game. Prefer the highest class and the genre-specific rule on ties.
-        let priority = catalog.tweak.iter().filter(eligible).filter_map(|t|
-            t.actions.iter().find_map(|a| match a {
-                Action::GamePriority { class } => Some((*class,t.is_genre_specific(),t.id.as_str())),
-                _ => None,
-            })).max().map(|(_,_,id)| id);
+        let priority = catalog
+            .tweak
+            .iter()
+            .filter(eligible)
+            .filter_map(|t| {
+                t.actions.iter().find_map(|a| match a {
+                    Action::GamePriority { class } => Some((*class, t.is_genre_specific(), t.id.as_str())),
+                    _ => None,
+                })
+            })
+            .max()
+            .map(|(_, _, id)| id);
         for t in catalog.tweak.iter().filter(eligible) {
-            if t.actions.iter().any(|a| matches!(a,Action::GamePriority{..})) && priority != Some(t.id.as_str()) {
+            if t.actions.iter().any(|a| matches!(a, Action::GamePriority { .. })) && priority != Some(t.id.as_str()) {
                 continue;
             }
             let mut active = false;
@@ -98,7 +132,16 @@ impl Session {
             let exe = s.game.exe_path.clone();
             let ctx = GameCtx { pid, exe_path: &exe };
             for a in &t.actions {
-                if let Action::StandbyPurge { below_free_mb, min_standby_mb } = a {
+                if matches!(a, Action::BackgroundPriority { .. }) {
+                    s.background = Some(a.clone());
+                    note = Some("Watching for sustained load or stutter bursts".into());
+                    continue;
+                }
+                if let Action::StandbyPurge {
+                    below_free_mb,
+                    min_standby_mb,
+                } = a
+                {
                     s.purge_below_mb = Some(*below_free_mb);
                     s.purge_min_standby_mb = if *min_standby_mb == 0 { 1024 } else { *min_standby_mb };
                 }
@@ -119,21 +162,27 @@ impl Session {
                     continue;
                 }
                 match a {
-                    Action::GamePriority { class } if pf.priority(pid).ok()==Some(*class) => {
-                        note=Some("Already at the requested priority".into()); continue;
+                    Action::GamePriority { class } if pf.priority(pid).ok() == Some(*class) => {
+                        note = Some("Already at the requested priority".into());
+                        continue;
                     }
-                    Action::MouseAcceleration { enabled } if pf.mouse_params().is_ok_and(|p| (p[2]!=0)==*enabled) => {
-                        note=Some("Already configured".into()); continue;
+                    Action::MouseAcceleration { enabled } if pf.mouse_params().is_ok_and(|p| (p[2] != 0) == *enabled) => {
+                        note = Some("Already configured".into());
+                        continue;
                     }
                     Action::StandbyPurge { .. } => {
-                        note=Some("Monitoring memory pressure".into()); continue;
+                        note = Some("Monitoring memory pressure".into());
+                        continue;
                     }
-                    _=>{}
+                    _ => {}
                 }
                 let before = s.priors.len();
                 let priors = &mut s.priors;
                 let mut record = |p: &Prior| {
-                    priors.push(Entry { tweak: t.id.clone(), prior: p.clone() });
+                    priors.push(Entry {
+                        tweak: t.id.clone(),
+                        prior: p.clone(),
+                    });
                     let r = store.save(SESSION_FILE, &*priors);
                     if r.is_err() {
                         priors.pop();
@@ -149,9 +198,9 @@ impl Session {
                     }
                 }
                 match outcome {
-                    Ok(Prior::PriorityMany { items }) if items.is_empty() => note=Some("No matching background tasks".into()),
-                    Ok(Prior::Nothing) => note=Some("No change needed".into()),
-                    Ok(_) => active=true,
+                    Ok(Prior::PriorityMany { items }) if items.is_empty() => note = Some("No matching background tasks".into()),
+                    Ok(Prior::Nothing) => note = Some("No change needed".into()),
+                    Ok(_) => active = true,
                     // Anti-cheat protected games refuse priority changes while running; Windows
                     // can still apply a launch priority to them.
                     Err(e) if matches!(a, Action::GamePriority { class } if *class >= Priority::AboveNormal) => {
@@ -177,13 +226,124 @@ impl Session {
                     }
                 }
             }
-            s.applied.push(Applied { active: active && result.is_ok(), tweak: t.id.clone(), title: t.title.clone(), genre_specific: t.is_genre_specific(), result, protected, note });
+            s.applied.push(Applied {
+                active: active && result.is_ok(),
+                tweak: t.id.clone(),
+                title: t.title.clone(),
+                genre_specific: t.is_genre_specific(),
+                result,
+                protected,
+                note,
+            });
         }
         s
     }
 
     pub fn pro_applied(&self, cat: &Catalog) -> bool {
-        self.purges>0 || self.applied.iter().any(|a|a.active && cat.get(&a.tweak).is_some_and(|t|t.pro))
+        self.game_profile
+            || self.quieted > 0
+            || self.purges > 0
+            || self.applied.iter().any(|a| a.active && cat.get(&a.tweak).is_some_and(|t| t.pro))
+    }
+
+    pub fn observe(
+        &mut self,
+        pf: &dyn Platform,
+        store: &Store,
+        sample: crate::performance::Sample,
+        stutters: u64,
+    ) -> Result<(), String> {
+        self.network.poll();
+        let burst = stutters.saturating_sub(self.last_stutters) >= 2;
+        self.last_stutters = stutters;
+        if burst {
+            self.bursts += 1;
+        }
+        let Some(action) = &self.background else { return Ok(()) };
+        let foreground = pf.foreground().map(|f| f.pid);
+        let busy = sample.cpu.unwrap_or_default() >= 80.
+            || sample.ram.unwrap_or_default() >= 90.
+            || (sample.core.unwrap_or_default() >= 94. && stutters > 0);
+        self.heat = if burst {
+            3
+        } else if busy {
+            if self.heat >= 7 {
+                3
+            } else {
+                self.heat + 1
+            }
+        } else {
+            0
+        };
+        self.calm = if busy || burst { 0 } else { self.calm.saturating_add(1) };
+        let game_visible = foreground == Some(self.pid);
+        if !game_visible || self.calm >= 15 {
+            let mut changed = false;
+            for i in (0..self.priors.len()).rev() {
+                if matches!(self.priors[i].prior, Prior::Quiet { .. }) {
+                    revert_prior(pf, &self.priors[i].prior)?;
+                    self.priors.remove(i);
+                    changed = true;
+                }
+            }
+            if changed {
+                store.save(SESSION_FILE, &self.priors)?;
+            }
+        } else if self.heat >= 3 && (self.heat - 3) % 5 == 0 {
+            let ctx = GameCtx {
+                pid: self.pid,
+                exe_path: &self.game.exe_path,
+            };
+            if let Prior::PriorityMany { items } = crate::engine::capture_prior(pf, action, Some(ctx))? {
+                let begin = self.priors.len();
+                for (pid, class) in items {
+                    if class != Priority::Normal {
+                        continue;
+                    }
+                    if let Ok(birth) = pf.birth(pid) {
+                        if self
+                            .priors
+                            .iter()
+                            .any(|e| matches!(e.prior,Prior::Quiet{pid:p,birth:b,..} if p==pid && b==birth))
+                        {
+                            continue;
+                        }
+                        self.priors.push(Entry {
+                            tweak: "background_apps_lower".into(),
+                            prior: Prior::Quiet { pid, birth, class },
+                        });
+                    }
+                }
+                if self.priors.len() > begin {
+                    if let Err(e) = store.save(SESSION_FILE, &self.priors) {
+                        self.priors.truncate(begin);
+                        return Err(e);
+                    }
+                    let mut i = begin;
+                    while i < self.priors.len() {
+                        let Prior::Quiet { pid, birth, .. } = self.priors[i].prior else {
+                            unreachable!()
+                        };
+                        if pf.birth(pid) == Ok(birth) && pf.set_priority(pid, Priority::BelowNormal).is_ok() {
+                            self.quieted += 1;
+                            i += 1;
+                        } else {
+                            self.priors.remove(i);
+                        }
+                    }
+                }
+            }
+        }
+        let n = self.priors.iter().filter(|e| matches!(e.prior, Prior::Quiet { .. })).count();
+        if let Some(a) = self.applied.iter_mut().find(|a| a.tweak == "background_apps_lower") {
+            a.active = n > 0;
+            a.note = Some(if n > 0 {
+                format!("{n} background processes at lower priority")
+            } else {
+                "Watching for sustained load or stutter bursts".into()
+            });
+        }
+        Ok(())
     }
 
     /// Called every couple of seconds while the game runs.
@@ -192,8 +352,16 @@ impl Session {
         if self.last_purge.is_some_and(|t| t.elapsed() < PURGE_COOLDOWN) {
             return;
         }
-        if pf.memory_info().is_ok_and(|mem| should_purge_standby(mem, limit, self.purge_min_standby_mb)) && pf.purge_standby_list().is_ok() {
+        let pressured = pf.memory_info().is_ok_and(|mem| {
+            mem.avail_mb < limit * 2 && mem.standby_mb.is_some() && should_purge_standby(mem, limit, self.purge_min_standby_mb)
+        });
+        self.pressure = if pressured { self.pressure.saturating_add(1) } else { 0 };
+        if self.pressure >= 3 {
+            self.pressure = 0;
             self.last_purge = Some(Instant::now());
+            if pf.purge_standby_list().is_err() {
+                return;
+            }
             self.purges += 1;
         }
     }
@@ -203,8 +371,12 @@ impl Session {
     }
 
     /// Revert everything, newest first. Returns errors (already logged nowhere else).
-    pub fn end(self, pf: &dyn Platform, store: &Store) -> Vec<String> {
-        revert_and_keep_failures(pf, store, self.priors)
+    pub fn end(mut self, pf: &dyn Platform, store: &Store) -> Vec<String> {
+        let mut errors = revert_and_keep_failures(pf, store, self.priors);
+        if let Err(e) = self.network.finish() {
+            errors.push(e)
+        }
+        errors
     }
 }
 
@@ -223,14 +395,18 @@ fn revert_and_keep_failures(pf: &dyn Platform, store: &Store, priors: Vec<Entry>
         store.remove(SESSION_FILE);
     } else {
         left.reverse();
-        if let Err(e)=store.save(SESSION_FILE, &left) { errs.push(e); }
+        if let Err(e) = store.save(SESSION_FILE, &left) {
+            errs.push(e);
+        }
     }
     errs
 }
 
 /// Undo a session left behind by a crash. Safe to call when there is none.
 pub fn recover(pf: &dyn Platform, store: &Store) -> Vec<String> {
-    let Some(priors) = store.load::<Vec<Entry>>(SESSION_FILE) else { return Vec::new() };
+    let Some(priors) = store.load::<Vec<Entry>>(SESSION_FILE) else {
+        return Vec::new();
+    };
     revert_and_keep_failures(pf, store, priors)
 }
 
@@ -246,37 +422,98 @@ mod tests {
         let pf = MockPlatform::new();
         pf.with(|s| {
             s.procs = vec![
-                (ProcInfo { pid: 1, exe_name: "chrome.exe".into() }, Priority::Normal),
-                (ProcInfo { pid: 2, exe_name: "cs2.exe".into() }, Priority::Normal),
-                (ProcInfo { pid: 3, exe_name: "Discord.exe".into() }, Priority::Normal),
+                (
+                    ProcInfo {
+                        pid: 1,
+                        exe_name: "chrome.exe".into(),
+                    },
+                    Priority::Normal,
+                ),
+                (
+                    ProcInfo {
+                        pid: 2,
+                        exe_name: "cs2.exe".into(),
+                    },
+                    Priority::Normal,
+                ),
+                (
+                    ProcInfo {
+                        pid: 3,
+                        exe_name: "Discord.exe".into(),
+                    },
+                    Priority::Normal,
+                ),
             ];
         });
-        (pf, Catalog::builtin(), Config { first_run_done: true, ..Config::default() }, Store::temp())
+        (
+            pf,
+            Catalog::builtin(),
+            Config {
+                first_run_done: true,
+                ..Config::default()
+            },
+            Store::temp(),
+        )
     }
 
     fn game(genre: Option<Genre>) -> GameInfo {
-        GameInfo { name: "CS2".into(), genre, exe_path: "cs2.exe".into(), source: Source::Known }
+        GameInfo {
+            name: "CS2".into(),
+            genre,
+            exe_path: "cs2.exe".into(),
+            source: Source::Known,
+        }
     }
 
     #[test]
     fn observe_first_and_restore_preserve_trial() {
-        let (pf,cat,mut cfg,store)=setup();
+        let (pf, cat, mut cfg, store) = setup();
         cfg.set_preset("none");
-        for c in [Config::default(),cfg] {
-            let s=Session::start(&pf,&cat,&c,&store,&mut PerGame::load(&store),game(Some(Genre::Shooter)),2);
+        for c in [Config::default(), cfg] {
+            let s = Session::start(&pf, &cat, &c, &store, &mut PerGame::load(&store), game(Some(Genre::Shooter)), 2);
             assert!(s.applied.is_empty() && s.baseline && !c.counts_for_trial());
-            assert!(s.end(&pf,&store).is_empty());
+            assert!(s.end(&pf, &store).is_empty());
         }
     }
 
     #[test]
     fn shooter_session_applies_and_reverts() {
         let (pf, cat, cfg, store) = setup();
-        let s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::Shooter)), 2);
+        let mut s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::Shooter)), 2);
+        assert_eq!(pf.priority(1).unwrap(), Priority::Normal);
+        pf.with(|st| {
+            st.foreground = Some(crate::platform::Foreground {
+                pid: 2,
+                exe_path: "cs2.exe".into(),
+                fullscreen: true,
+                coverage: 1.,
+            })
+        });
+        s.observe(&pf, &store, Default::default(), 2).unwrap();
+        assert_eq!(pf.priority(1).unwrap(), Priority::BelowNormal);
+        for _ in 0..15 {
+            s.observe(&pf, &store, Default::default(), 2).unwrap();
+        }
+        assert_eq!(pf.priority(1).unwrap(), Priority::Normal);
+        for _ in 0..3 {
+            s.observe(
+                &pf,
+                &store,
+                crate::performance::Sample {
+                    cpu: Some(93.),
+                    ..Default::default()
+                },
+                2,
+            )
+            .unwrap();
+        }
         assert!(s.applied.iter().all(|a| a.result.is_ok()), "{:?}", s.applied);
-        assert_eq!(s.applied.iter().filter(|a| a.tweak.contains("priority") && a.active).count(),1);
+        assert_eq!(s.applied.iter().filter(|a| a.tweak.contains("priority") && a.active).count(), 1);
         assert!(s.applied.iter().any(|a| a.tweak == "shooter_mouse_accel_off" && a.genre_specific));
-        assert!(!s.applied.iter().any(|a| a.tweak == "standby_purge"), "open-world tweak not for shooters");
+        assert!(
+            !s.applied.iter().any(|a| a.tweak == "standby_purge"),
+            "open-world tweak not for shooters"
+        );
         pf.with(|st| {
             assert_eq!(st.procs[1].1, Priority::High);
             assert_eq!(st.procs[0].1, Priority::BelowNormal, "browser lowered");
@@ -299,7 +536,10 @@ mod tests {
     fn laptop_only_tweaks_skip_desktops() {
         let (pf, cat, cfg, store) = setup();
         let s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::Shooter)), 2);
-        assert!(!s.applied.iter().any(|a| a.tweak == "power_mode_best" || a.tweak == "laptop_fast_gpu"));
+        assert!(!s
+            .applied
+            .iter()
+            .any(|a| a.tweak == "power_mode_best" || a.tweak == "laptop_fast_gpu"));
         s.end(&pf, &store);
     }
 
@@ -336,7 +576,10 @@ mod tests {
         let prio = s.applied.iter().find(|a| a.tweak == "competitive_priority_high").unwrap();
         assert!(prio.result.is_ok() && !prio.active && prio.note.is_some(), "{prio:?}");
         let key = crate::engine::ifeo_key("cs2.exe");
-        assert_eq!(pf.reg_get(&key, "CpuPriorityClass").unwrap(), Some(crate::catalog::RegData::Dword(3)));
+        assert_eq!(
+            pf.reg_get(&key, "CpuPriorityClass").unwrap(),
+            Some(crate::catalog::RegData::Dword(3))
+        );
         assert!(s.applied.iter().any(|a| a.tweak == "keep_awake" && a.result.is_ok()));
         assert!(s.end(&pf, &store).is_empty());
         // Launch priority stays after the session; Restore all removes it.
@@ -350,14 +593,23 @@ mod tests {
         let (pf, cat, cfg, store) = setup();
         pf.with(|st| st.machine.laptop = true);
         let mut pg = PerGame::load(&store);
-        let g = GameInfo { name: "X".into(), genre: Some(Genre::OpenWorld), exe_path: r"C:\\Games\\x.exe".into(), source: Source::Known };
+        let g = GameInfo {
+            name: "X".into(),
+            genre: Some(Genre::OpenWorld),
+            exe_path: r"C:\\Games\\x.exe".into(),
+            source: Source::Known,
+        };
         let s = Session::start(&pf, &cat, &cfg, &store, &mut pg, g.clone(), 2);
         assert!(s.applied.iter().all(|a| a.result.is_ok()), "{:?}", s.applied);
         assert_eq!(pf.power_overlay().unwrap(), "ded574b5-45a0-4f42-8737-46345c09c238");
         let pref = pf.reg_get(crate::engine::GPU_PREFS_KEY, r"C:\\Games\\x.exe").unwrap();
         assert_eq!(pref, Some(crate::catalog::RegData::Sz("GpuPreference=2;".into())));
         s.end(&pf, &store);
-        assert_eq!(pf.power_overlay().unwrap(), "00000000-0000-0000-0000-000000000000", "power mode restored");
+        assert_eq!(
+            pf.power_overlay().unwrap(),
+            "00000000-0000-0000-0000-000000000000",
+            "power mode restored"
+        );
         // Second session: GPU preference already in place, not recorded twice.
         let s = Session::start(&pf, &cat, &cfg, &store, &mut pg, g, 2);
         s.end(&pf, &store);
@@ -370,13 +622,21 @@ mod tests {
     fn x3d_game_runs_on_the_vcache_die_and_is_released() {
         let (pf, cat, cfg, store) = setup();
         let sets: Vec<crate::platform::CpuSet> = (0..32)
-            .map(|i| crate::platform::CpuSet { id: 256 + i, llc: (i / 16) as u8, l3_kb: if i < 16 { 98304 } else { 32768 }, efficiency: 0 })
+            .map(|i| crate::platform::CpuSet {
+                id: 256 + i,
+                llc: (i / 16) as u8,
+                l3_kb: if i < 16 { 98304 } else { 32768 },
+                efficiency: 0,
+            })
             .collect();
         pf.with(|st| st.cpu_sets = sets);
         let s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::OpenWorld)), 2);
         let a = s.applied.iter().find(|a| a.tweak == "game_on_vcache").expect("applies on X3D");
         assert!(a.result.is_ok(), "{a:?}");
-        assert!(!s.applied.iter().any(|a| a.tweak == "game_on_pcores"), "not hybrid, and off by default");
+        assert!(
+            !s.applied.iter().any(|a| a.tweak == "game_on_pcores"),
+            "not hybrid, and off by default"
+        );
         assert_eq!(pf.with(|st| st.proc_cpu_sets.get(&2).cloned()), Some((256..272).collect()));
         // A crash is repaired like everything else.
         std::mem::forget(s);
@@ -406,13 +666,19 @@ mod tests {
         let mut s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::OpenWorld)), 2);
         s.tick(&pf);
         assert_eq!(s.purges, 0);
-        // Bloated standby (8 GB) with low truly free RAM (500 MB) must trigger even when avail_mb is high.
+        // Plenty of reusable cache is not a memory emergency.
         pf.with(|st| {
             st.free_mb = 500;
             st.standby_mb = Some(8000);
         });
         s.tick(&pf);
         s.tick(&pf);
+        s.tick(&pf);
+        assert_eq!(s.purges, 0);
+        pf.with(|st| st.standby_mb = Some(1200));
+        for _ in 0..7 {
+            s.tick(&pf);
+        }
         assert_eq!(s.purges, 1, "cooldown between purges");
         s.end(&pf, &store);
     }
@@ -428,8 +694,26 @@ mod tests {
         s.tick(&pf);
         assert_eq!(s.purges, 0, "do not purge when standby cache is small");
         // Fallback when OS list query is unavailable: uses avail_mb.
-        assert!(should_purge_standby(MemoryInfo { total_mb: 16384, avail_mb: 800, free_mb: None, standby_mb: None }, 1024, 1024));
-        assert!(!should_purge_standby(MemoryInfo { total_mb: 16384, avail_mb: 8500, free_mb: None, standby_mb: None }, 1024, 1024));
+        assert!(should_purge_standby(
+            MemoryInfo {
+                total_mb: 16384,
+                avail_mb: 800,
+                free_mb: None,
+                standby_mb: None
+            },
+            1024,
+            1024
+        ));
+        assert!(!should_purge_standby(
+            MemoryInfo {
+                total_mb: 16384,
+                avail_mb: 8500,
+                free_mb: None,
+                standby_mb: None
+            },
+            1024,
+            1024
+        ));
         s.end(&pf, &store);
     }
 
@@ -440,7 +724,13 @@ mod tests {
         std::fs::write(&blocker, b"x").unwrap();
         let store = Store::new(blocker.join("data"));
         let s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::Shooter)), 2);
-        assert!(s.applied.iter().all(|a| a.result.is_err()), "{:?}", s.applied);
+        assert!(
+            s.applied
+                .iter()
+                .all(|a| !a.active && (a.result.is_err() || a.tweak == "background_apps_lower")),
+            "{:?}",
+            s.applied
+        );
         pf.with(|st| {
             assert!(st.procs.iter().all(|p| p.1 == Priority::Normal));
             assert_eq!(st.mouse, [6, 10, 1]);
@@ -467,7 +757,8 @@ mod tests {
     fn anticheat_access_denied_marks_protected_and_keeps_honest_result() {
         let (pf, cat, cfg, store) = setup();
         pf.with(|st| {
-            st.fail.push("set_power_throttling:2=cannot change power throttling: Access is denied. (5)".into());
+            st.fail
+                .push("set_power_throttling:2=cannot change power throttling: Access is denied. (5)".into());
         });
         let s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::OpenWorld)), 2);
         let throttle = s.applied.iter().find(|a| a.tweak == "game_throttling_off").unwrap();

@@ -16,6 +16,13 @@ touches Defender, Memory Integrity, the firewall, Windows Update or CPU mitigati
 
 ![LeanFPS window in dark and light themes](docs/ui-preview.png)
 
+## Getting smoother play in 0.3.0
+
+- **Games** lets you preview Balanced or FPS settings for Fortnite, PUBG and Minecraft Java (default folder). Close the game, preview existing supported keys and choose Back up and apply. Lower settings stay lower. Restore from Games or turn optimization off. Later edits to individual values are kept. Backups are local to the Windows profile.
+- **Settings → Cloud uploads** optionally caps each of OneDrive, Dropbox and Google Drive during play. Start below your measured upstream capacity and compare in-game latency while syncing the same files. Temporary Windows QoS policies require the NetQos module. They end on exit or pause. Restart Windows if cleanup fails. Limits affect matching apps across the PC, not downloads or other devices. Default off.
+- **Performance** shows busiest-adapter throughput, system TCPv4 retransmissions and stutter bursts. These counters cannot measure the game server's ping or UDP loss. No external probes. Compare the same scene with and without background traffic.
+- **Quiet background apps** restores priorities on focus loss or after about 30 quiet seconds. Standby release requires three consecutive checks with under 2 GB available, under 1 GB truly free and at least 1 GB cached standby.
+
 ## Open source, with an optional Pro
 
 The full source is here under the MIT license. Build it, read it, change it, ship your own
@@ -94,7 +101,7 @@ Sources:
   Windows 11 optimizations for windowed games, plus advanced opt-ins (HAGS, MPO). The real previous value is saved before every change and
   restored on undo, one tweak at a time or all at once.
 - **While gaming** (session): when a game is in the foreground LeanFPS raises its priority,
-  opts it out of power throttling, keeps the PC awake and lowers background apps (including
+  opts it out of power throttling, keeps the PC awake and, during bursts of stutter or sustained load, lowers normal-priority background apps (including
   Rockstar Games Launcher and `SocialClubHelper.exe`, matched safely by path). On Ryzen
   X3D CPUs with two dies the game runs on the V-Cache die (Windows CPU sets). Everything
   is undone when the game exits, and after a crash on the next start.
