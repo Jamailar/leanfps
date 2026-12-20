@@ -10,6 +10,7 @@ mod pergame;
 mod performance;
 mod profiles;
 mod network;
+mod link;
 mod platform;
 mod readiness;
 mod selftest;

@@ -902,6 +902,11 @@ impl App {
             }
             if s.trial {ui.small("Pro trial · counts after 5 measured min with an active Pro change");}
             reports::metrics(ui,s.sample);
+            if s.link.enabled || s.link.rates[1..4].iter().any(|v| v[0]>=1.){
+                ui.label(s.link.diagnosis(s.bursts));
+                if s.link.rates[1..4].iter().any(|v| v[0]>=1.){ui.strong("Launcher traffic detected · Check Downloads");}
+                if ghost_button(ui,"Connection details").clicked(){self.reports.tab=1;}
+            }
             if s.game_profile {ui.small("Saved game settings detected");}
             if !s.network.is_empty(){ui.small(s.network);}
             if s.bursts>0{ui.small(format!("{} intervals with repeated stutters",s.bursts));}

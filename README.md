@@ -16,11 +16,15 @@ touches Defender, Memory Integrity, the firewall, Windows Update or CPU mitigati
 
 ![LeanFPS window in dark and light themes](docs/ui-preview.png)
 
-## Getting smoother play in 0.3.0
+## Getting smoother play in 0.4.0
 
-- **Games** lets you preview Balanced or FPS settings for Fortnite, PUBG and Minecraft Java (default folder). Close the game, preview existing supported keys and choose Back up and apply. Lower settings stay lower. Restore from Games or turn optimization off. Later edits to individual values are kept. Backups are local to the Windows profile.
+- **Games** lets you preview Balanced or FPS settings for Fortnite, PUBG, Marvel Rivals, Dead by Daylight and Minecraft Java (default folder). Close the game, preview existing supported keys and choose Back up and apply. Lower settings stay lower. Restore from Games or turn optimization off. Later edits to individual values are kept. Backups are local to the Windows profile.
 - **Settings → Cloud uploads** optionally caps each of OneDrive, Dropbox and Google Drive during play. Start below your measured upstream capacity and compare in-game latency while syncing the same files. Temporary Windows QoS policies require the NetQos module. They end on exit or pause. Restart Windows if cleanup fails. Limits affect matching apps across the PC, not downloads or other devices. Default off.
-- **Performance** shows busiest-adapter throughput, system TCPv4 retransmissions and stutter bursts. These counters cannot measure the game server's ping or UDP loss. No external probes. Compare the same scene with and without background traffic.
+- **Performance** shows busiest-adapter throughput, system TCPv4 retransmissions and stutter bursts. These counters cannot measure the game server's ping or UDP loss. No external probes by default. Compare the same scene with and without background traffic.
+- **Connection test** in Settings sends one optional ICMP echo about every two seconds during gameplay. Use a known IPv4 endpoint or Cloudflare 1.1.1.1. Probe timeout rate and mean absolute step between replies describe that path only. Unresponsive endpoints are not scored as 100% loss. Loaded and quiet RTT each require five replies. This passive comparison suggests possible queueing and does not saturate your link.
+- **Adaptive** caps supported cloud clients at 1 Mbps each for the rest of the game after poor probe results coincide with repeated sync traffic. Other PCs and Internet routing remain outside this PC’s control.
+- **Manage launcher downloads** requests a visible English or Chinese pause/resume downloads button via Windows UI Automation for Steam, Epic or Battle.net. Open Downloads first. If no unique button is exposed, use the launcher's controls. Verify and resume there after play. Process groups use local Windows ETW byte counts, with no packet content or remote addresses saved.
+- **Laptop protection** can switch a LeanFPS performance override to Balanced on battery or after sustained high platform temperature and falling CPU clocks. ACPI zones may be unavailable and are not CPU core temperatures.
 - **Quiet background apps** restores priorities on focus loss or after about 30 quiet seconds. Standby release requires three consecutive checks with under 2 GB available, under 1 GB truly free and at least 1 GB cached standby.
 
 ## Open source, with an optional Pro
@@ -252,7 +256,7 @@ and shows your measured FPS and 1% lows so you can judge for yourself. See the
 
 **How do I test a change?** Start in measurement mode. Enable optimization when ready. Use Performance to record a baseline and repeat the same scene and graphics settings. Hardware counters depend on driver support. The local history includes resource measurements and a comparison key for the game and PC setup. The three Pro trial sessions count on game exit with at least five measured minutes, 600 frames and an applied Pro optimization.
 
-**Does it send data?** Usage events are off by default. Opt in to share app opens, first optimization, trial and upgrade events. Game names and measurements stay local. Pro activation and refresh use the network. Clicking Check for updates requests https://leanfps.com/version.txt. See the
+**Does it send data?** Optional ICMP probes contact the selected IPv4 during play. The destination sees your source address. Usage events are off by default. Opt in to share app opens, first optimization, trial and upgrade events. Game names and measurements stay local. Pro activation and refresh use the network. Clicking Check for updates requests https://leanfps.com/version.txt. See the
 [privacy policy](https://leanfps.com/privacy/).
 
 **Is it safe with anti-cheat?** No injection and no overlay; details on the

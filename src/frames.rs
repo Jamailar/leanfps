@@ -100,6 +100,7 @@ pub struct Record {
     #[serde(default)] pub context: String,
     #[serde(default)] pub preset: String,
     #[serde(default)] pub summary: crate::performance::Summary,
+    #[serde(default)] pub link:crate::link::Report,
     #[serde(default)] pub bursts:u32,
     #[serde(default)] pub quieted:u32,
     #[serde(default)] pub purges:u32,
@@ -120,7 +121,7 @@ impl Record {
             low1_fps: s.low_fps(1.0),
             low01_fps: s.low_fps(0.1),
             stutters: s.stutters,
-            bursts:0,quieted:0,purges:0,upload_limit:0,game_profile:false,baseline: false, context:String::new(), preset:String::new(), summary:Default::default(),
+            link:Default::default(),bursts:0,quieted:0,purges:0,upload_limit:0,game_profile:false,baseline: false, context:String::new(), preset:String::new(), summary:Default::default(),
             optimizations,
         }
     }
@@ -208,6 +209,7 @@ mod capture {
 
     const SESSION: &str = "LeanFPS Present";
     // Provider GUIDs and event ids as used by PresentMon (MIT), PresentData/ETW/*.h.
+    const NETWORK:GUID=GUID::from_u128(0x7dd42a49_5329_4832_8dfd_43d979153a88);
     const DXGI: GUID = GUID::from_u128(0xca11c036_0102_4a2d_a6ad_f03cfed5d3c9);
     const D3D9: GUID = GUID::from_u128(0x783aca0a_790e_4d7f_8451_aa850511c6b9);
     const DXGKRNL: GUID = GUID::from_u128(0x802ec45a_1e99_4b83_9920_87c98277ba9d);
@@ -242,6 +244,7 @@ mod capture {
         kernel: Stream,
         /// Last kernel present (thread, timestamp): one present can show up as several
         /// kernel events on the same thread within microseconds.
+        flows:crate::link::Flows,
         kernel_last: Option<(u32, i64)>,
     }
 
@@ -258,6 +261,16 @@ mod capture {
     unsafe extern "system" fn on_event(rec: *mut EVENT_RECORD) {
         let h = &(*rec).EventHeader;
         let id = h.EventDescriptor.Id;
+        if h.ProviderId==NETWORK {
+            if h.EventDescriptor.Version==0 && matches!(id,10|11|14|26|27|30|42|43|58|59) && (*rec).UserDataLength>=8 && !(*rec).UserData.is_null(){
+                if let Ok(mut state)=STATE.lock(){
+                    if let Some(s)=state.as_mut(){
+                        crate::link::account(&mut s.flows,id,std::slice::from_raw_parts((*rec).UserData.cast::<u8>(),8));
+                    }
+                }
+            }
+            return;
+        }
         let runtime = (h.ProviderId == DXGI && id == DXGI_PRESENT_START) || (h.ProviderId == D3D9 && id == D3D9_PRESENT_START);
         let kernel = h.ProviderId == DXGKRNL && matches!(id, DXGK_BLIT | DXGK_FLIP | DXGK_PRESENT_HISTORY_START);
         if !runtime && !kernel {
@@ -336,12 +349,15 @@ mod capture {
             PresentCapture::start_with(pid, Sources::default())
         }
 
+        pub fn take_flows(&self)->crate::link::Flows{
+            STATE.lock().unwrap().as_mut().map(|s|std::mem::take(&mut s.flows)).unwrap_or_default()
+        }
         pub fn start_with(pid: u32, sources: Sources) -> Result<PresentCapture, String> {
             stop_session(); // a session left over from a crash
             let mut freq = 0i64;
             unsafe { QueryPerformanceFrequency(&mut freq) }.map_err(|e| e.message().to_string())?;
             *STATE.lock().unwrap() =
-                Some(State { pid, freq: freq as f64, runtime: Stream::default(), kernel: Stream::default(), kernel_last: None });
+                Some(State { flows:Default::default(),pid, freq: freq as f64, runtime: Stream::default(), kernel: Stream::default(), kernel_last: None });
 
             let mut buf = props_buf();
             let mut handle = CONTROLTRACE_HANDLE::default();
@@ -349,6 +365,7 @@ mod capture {
             if r.is_err() {
                 return Err(format!("frame counter unavailable ({})", r.0));
             }
+            enable(handle,&NETWORK,TRACE_LEVEL_INFORMATION as u8,0,&mut []);
             if sources.runtime {
                 // DXGI and D3D9 are user-mode providers: Windows can filter them to the game's PID.
                 let pids = [pid];

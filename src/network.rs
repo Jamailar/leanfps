@@ -72,12 +72,7 @@ fn spawn(mbps: u32) -> std::io::Result<(std::process::Child, std::sync::mpsc::Re
         os::windows::process::CommandExt,
         process::{Command, Stdio},
     };
-    let mut dir = [0u16; 512];
-    let n = unsafe { windows::Win32::System::SystemInformation::GetSystemDirectoryW(Some(&mut dir)) } as usize;
-    if n == 0 || n >= dir.len() {
-        return Err(std::io::ErrorKind::NotFound.into());
-    }
-    let exe = std::path::PathBuf::from(String::from_utf16_lossy(&dir[..n])).join(r"WindowsPowerShell\v1.0\powershell.exe");
+    let exe = powershell()?;
     let script = format!("$limit={}\n{}", mbps * 1_000_000, include_str!("network.ps1"));
     #[cfg(test)]
     let script = script
@@ -123,4 +118,112 @@ fn disabled_or_invalid_limits_start_no_worker() {
     for v in [0, 3, u32::MAX] {
         assert!(Guard::start(v).worker.is_none())
     }
+}
+
+pub fn launcher(index: usize, resume: bool) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::{
+            os::windows::process::CommandExt,
+            process::{Command, Stdio},
+        };
+        let name = match index {
+            1 => "steam",
+            2 => "EpicGamesLauncher",
+            3 => "Battle.net",
+            _ => return Err("Unknown launcher".into()),
+        };
+        let script = format!("$launcher='{name}'\n$resume=${resume}\n{}", include_str!("launcher.ps1"));
+        let mut child = Command::new(powershell().map_err(|e| e.to_string())?)
+            .args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", &script])
+            .creation_flags(0x08000000)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        for _ in 0..100 {
+            if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+                return if status.success() {
+                    Ok(())
+                } else {
+                    Err("No unique accessible download button found. Use the launcher’s own download controls.".into())
+                };
+            }
+            std::thread::sleep(std::time::Duration::from_millis(60));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+        Err("Launcher did not respond. Check its download queue.".into())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (index, resume);
+        Err("Available on Windows only".into())
+    }
+}
+
+#[cfg(windows)]
+fn powershell() -> std::io::Result<std::path::PathBuf> {
+    let mut dir = [0u16; 512];
+    let n = unsafe { windows::Win32::System::SystemInformation::GetSystemDirectoryW(Some(&mut dir)) } as usize;
+    if n == 0 || n >= dir.len() {
+        return Err(std::io::ErrorKind::NotFound.into());
+    }
+    let exe = std::path::PathBuf::from(String::from_utf16_lossy(&dir[..n])).join(r"WindowsPowerShell\v1.0\powershell.exe");
+    Ok(exe)
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn temporary_launcher_window() {
+    if std::env::var_os("GITHUB_ACTIONS").is_none() {
+        return;
+    }
+    use std::{
+        io::{BufRead, BufReader, Read},
+        process::{Command, Stdio},
+    };
+    let form = r#"
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName PresentationFramework
+$w=New-Object Windows.Window
+$w.Title='LeanFPS download controls test'
+$w.Width=360
+$w.Height=190
+$b=New-Object Windows.Controls.Button
+$b.Content='Pause all downloads'
+$b.add_Click({[Console]::WriteLine($b.Content);if ($b.Content -like 'Pause*'){$b.Content='Resume all downloads'}else{$w.Close()}})
+$w.Content=$b
+$w.add_ContentRendered({[Console]::WriteLine('ready')})
+$timer=New-Object Windows.Threading.DispatcherTimer
+$timer.Interval=[TimeSpan]::FromSeconds(20)
+$timer.add_Tick({$w.Close()})
+$timer.Start()
+[void]$w.ShowDialog()
+"#;
+    let mut window = Command::new(powershell().unwrap())
+        .args(["-STA", "-NoProfile", "-NonInteractive", "-Command", form])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut out = BufReader::new(window.stdout.take().unwrap());
+    let mut first = String::new();
+    out.read_line(&mut first).unwrap();
+    assert_eq!(first.trim(), "ready");
+    for resume in [false, true] {
+        let script = format!(
+            "$resume=${resume}\n{}",
+            include_str!("launcher.ps1").replace("Get-Process -Name $launcher", &format!("Get-Process -Id {}", window.id()))
+        );
+        let status = Command::new(powershell().unwrap())
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .status()
+            .unwrap();
+        assert!(status.success(), "{status:?}");
+    }
+    let mut result = String::new();
+    out.read_to_string(&mut result).unwrap();
+    let _ = window.wait();
+    assert_eq!(result.lines().collect::<Vec<_>>(), ["Pause all downloads", "Resume all downloads"]);
 }

@@ -20,6 +20,7 @@ pub struct SessionView {
     pub icon: Option<Icon>,
     pub applied: Vec<Applied>,
     pub started: Instant,
+    pub link: crate::link::Report,
     pub network: &'static str,
     pub game_profile: bool,
     pub bursts: u32,
@@ -183,6 +184,11 @@ impl Watcher {
                 s.tick(&*self.pf);
                 let sample = monitor.get_or_insert_with(crate::performance::Monitor::new).read(&*self.pf, s.pid);
                 s.summary.add(sample);
+                #[cfg(windows)]
+                let flows = capture.as_ref().map(|c| c.take_flows()).unwrap_or_default();
+                #[cfg(not(windows))]
+                let flows = Default::default();
+                s.link.update(&*self.pf, s.pid, sample, flows);
                 let n = s.purges;
                 let fps = capture.as_ref().map(capture_fps);
                 let issue = s.observe(&*self.pf, &self.store, sample, fps.map_or(0, |f| f.stutters)).err();
@@ -191,6 +197,7 @@ impl Watcher {
                         sh.notices.push(e);
                     }
                     if let Some(v) = sh.session.as_mut() {
+                        v.link = s.link.report;
                         v.network = s.network.state;
                         v.bursts = s.bursts;
                         v.applied = s.applied.clone();
@@ -267,7 +274,9 @@ impl Watcher {
             fg.pid,
         );
         if cfg_snapshot.enabled() && cfg_snapshot.tier() != crate::config::Tier::Free {
-            s.network = crate::network::Guard::start(cfg_snapshot.cloud_mbps);
+            if !cfg_snapshot.adaptive {
+                s.network = crate::network::Guard::start(cfg_snapshot.cloud_mbps);
+            }
         }
         s.game_profile = crate::profiles::active(&self.store, &crate::platform::file_name_lower(&game.exe_path));
         if trial {
@@ -294,6 +303,7 @@ impl Watcher {
             icon,
             applied: s.applied.clone(),
             started: s.started,
+            link: s.link.report,
             network: s.network.state,
             game_profile: s.game_profile,
             bursts: 0,
@@ -383,13 +393,18 @@ impl Watcher {
         let usual = crate::frames::usual(&history, &exe);
         record.baseline = s.baseline;
         record.preset = s.preset.clone();
+        record.link = s.link.report;
         record.summary = s.summary;
         record.bursts = s.bursts;
         record.quieted = s.quieted;
         record.purges = s.purges;
         record.game_profile = s.game_profile;
         if s.network.state.contains("policies active") {
-            record.upload_limit = self.config.lock().unwrap().cloud_mbps;
+            record.upload_limit = if s.link.report.pressure_caps {
+                1
+            } else {
+                self.config.lock().unwrap().cloud_mbps
+            };
         }
         let gpu = self
             .shared

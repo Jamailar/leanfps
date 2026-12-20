@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Sample {
+    pub zone: Option<f64>,
+    pub mhz: Option<f64>,
+    pub battery: Option<bool>,
     pub cpu: Option<f64>,
     pub core: Option<f64>,
     pub gpu: Option<f64>,
@@ -72,6 +75,9 @@ impl Summary {
     }
     pub fn average(self) -> Sample {
         Sample {
+            zone: None,
+            mhz: None,
+            battery: None,
             cpu: self.cpu.value(),
             core: self.core.value(),
             gpu: self.gpu.value(),
@@ -157,7 +163,7 @@ mod win {
     };
     pub struct Query {
         handle: PDH_HQUERY,
-        counters: [PDH_HCOUNTER; 7],
+        counters: [PDH_HCOUNTER; 9],
     }
     impl Drop for Query {
         fn drop(&mut self) {
@@ -181,6 +187,8 @@ mod win {
                     r"\Network Interface(*)\Bytes Received/sec",
                     r"\TCPv4\Segments Retransmitted/sec",
                     r"\Memory\Pages Input/sec",
+                    r"\Processor Information(_Total)\Processor Frequency",
+                    r"\Thermal Zone Information(*)\Temperature",
                 ]
                 .map(|path| {
                     let mut c = PDH_HCOUNTER::default();
@@ -248,7 +256,13 @@ mod win {
                 }
             });
             // Use busiest adapter per direction to avoid summing VPN and physical traffic.
-            for (i, dst) in [(3, &mut s.up), (4, &mut s.down), (5, &mut s.retry), (6, &mut s.pages)] {
+            for (i, dst) in [
+                (3, &mut s.up),
+                (4, &mut s.down),
+                (5, &mut s.retry),
+                (6, &mut s.pages),
+                (7, &mut s.mhz),
+            ] {
                 if i >= 5 {
                     let mut value = PDH_FMT_COUNTERVALUE::default();
                     unsafe {
@@ -265,6 +279,19 @@ mod win {
                     let rate = if i < 5 { v * 8. / 1_000_000. } else { v };
                     *dst = Some(dst.unwrap_or_default().max(rate));
                 });
+            }
+            Self::visit(self.counters[8], |_, kelvin| {
+                let c = kelvin - 273.15;
+                if (5.0..=120.).contains(&c) {
+                    s.zone = Some(s.zone.unwrap_or(c).max(c));
+                }
+            });
+            unsafe {
+                use windows::Win32::System::Power::*;
+                let mut p = SYSTEM_POWER_STATUS::default();
+                if GetSystemPowerStatus(&mut p).is_ok() && p.ACLineStatus < 2 {
+                    s.battery = Some(p.ACLineStatus == 0);
+                }
             }
             s
         }

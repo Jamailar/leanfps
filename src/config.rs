@@ -10,6 +10,9 @@ pub const PRICE: &str = "$19";
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    pub probe_ip:String,
+    pub adaptive:bool,
+    pub cool:bool,
     pub cloud_mbps: u32,
     pub usage_events: bool,
     pub report_notifications: bool,
@@ -44,6 +47,9 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            probe_ip:String::new(),
+            adaptive:false,
+            cool:false,
             cloud_mbps: 0,
             usage_events: false,
             report_notifications: false,
