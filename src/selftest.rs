@@ -100,7 +100,7 @@ pub fn run() -> i32 {
         }
         Ok(mut child) => {
             let pid = child.id();
-            let mut cfg = Config::default();
+            let mut cfg = Config { first_run_done: true, ..Config::default() };
             cfg.set_preset("competitive");
             for genre in [Genre::Shooter, Genre::OpenWorld] {
                 let prio_before = pf.priority(pid);

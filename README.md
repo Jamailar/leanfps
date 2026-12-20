@@ -4,7 +4,7 @@
 
 **Free, open source and tiny.** LeanFPS is a game performance optimizer for Windows 10/11
 written in Rust, the free and lightweight alternative to Radiant Optimizer, Hone, Razer
-Cortex, Tier1Suite and Process Lasso. One native ~6.5 MB executable: no installer required,
+Cortex, Tier1Suite and Process Lasso. One native executable: no installer required,
 no .NET, no WebView, no Overwolf, no account.
 
 LeanFPS recognizes the game you are playing, applies [tweaks that have a real mechanism
@@ -58,7 +58,7 @@ on leanfps.com has charts.
 | **Free and open** | | | | | | | | |
 | What is free | ✅ Detection, FPS measurement, core tweaks; no time limit | ✅ 8 starter tweaks; profiles only as a preview | 🟡 10 optimizations (15 with referrals), with ads | ✅ No paid tier shown | ✅ 20 of 43 catalog entries | ✅ Free edition | ✅ Free, MIT license | ✅ Built in |
 | **Size and footprint** | | | | | | | | |
-| Download size | ✅ About 6.5 MB, one exe | ❌ 194 MB installer (v7.0.4) | 🟡 3 MB Overwolf stub, downloads more | 🟡 15 MB web installer, downloads more | ❌ 75 MB installer | ✅ 3 MB installer | ✅ 0.9 MB PowerShell script | ✅ Nothing to install |
+| Download size | ✅ One executable | ❌ 194 MB installer (v7.0.4) | 🟡 3 MB Overwolf stub, downloads more | 🟡 15 MB web installer, downloads more | ❌ 75 MB installer | ✅ 3 MB installer | ✅ 0.9 MB PowerShell script | ✅ Nothing to install |
 | No account needed | ✅ No account; Pro is a license key | 🟡 Free: no. Premium: account and motherboard-locked licence | ❌ “Do I need to sign in? Yes.” | ❔ Not stated | ✅ No account | ✅ Pro needs an activation code | ✅ No account; run as administrator | ✅ No account |
 | No extra platform <br><sub>Overwolf, launchers, stores</sub> | ✅ Standalone | ✅ Standalone | ❌ Delivered through Overwolf | ❌ Part of the Razer Cortex launcher, deals and rewards app | ✅ Standalone | ✅ Standalone | ✅ Script | ✅ Part of Windows |
 | In the background | 🟡 Optional: checks the foreground window every 2 s, about 10 MB | ❔ Not stated | 🟡 Manages processes while you play | 🟡 Kicks in when a game launches | 🟡 Optional tray automation (Pro) | ❌ Always-on background service | ✅ Only runs when you start it | 🟡 Built into Windows |
@@ -168,7 +168,7 @@ Data goes to `%ProgramData%\LeanFPS` (override with `LEANFPS_DATA_DIR`).
    cargo build --release
    ```
 
-   The result is `target\release\leanfps.exe` (single file, about 6.5 MB). The first build
+   The result is `target\release\leanfps.exe` (single file). The first build
    downloads dependencies and takes a few minutes.
 4. Double-click `leanfps.exe`. Windows asks for administrator rights (needed for power plans
    and process priority). The exe is not code-signed yet, so SmartScreen may show
@@ -243,7 +243,9 @@ native Rust, needs no account or launcher,
 and shows your measured FPS and 1% lows so you can judge for yourself. See the
 [comparison](https://leanfps.com/game-optimizer-comparison/).
 
-**Does it send data?** Usage events are off by default. Opt in to share app opens, first optimization, trial and upgrade events. Game names and measurements stay local. Pro activation and refresh use the network. See the
+**How do I test a change?** Start in measurement mode. Enable optimization when ready. Use Performance to record a baseline and repeat the same scene and graphics settings. Hardware counters depend on driver support. The local history includes resource measurements and a comparison key for the game and PC setup. The three Pro trial sessions count on game exit with at least five measured minutes, 600 frames and an applied Pro optimization.
+
+**Does it send data?** Usage events are off by default. Opt in to share app opens, first optimization, trial and upgrade events. Game names and measurements stay local. Pro activation and refresh use the network. Clicking Check for updates requests https://leanfps.com/version.txt. See the
 [privacy policy](https://leanfps.com/privacy/).
 
 **Is it safe with anti-cheat?** No injection and no overlay; details on the

@@ -842,6 +842,14 @@ pub fn set_autostart(on: bool) -> PResult<()> {
 /// HTTPS POST of a JSON body with WinHTTP (built into Windows, so no TLS library in the exe).
 /// Only `https://` URLs; uses the system proxy settings. Returns (status, body).
 pub fn https_post_json(url: &str, body: &str) -> Result<(u16, String), String> {
+    request("POST",url,body)
+}
+
+pub fn get_version() -> Result<(u16,String),String>{
+    request("GET","https://leanfps.com/version.txt","")
+}
+
+fn request(method:&str,url:&str,body:&str)->Result<(u16,String),String>{
     use ::windows::Win32::Networking::WinHttp::*;
     struct Internet(*mut c_void);
     impl Drop for Internet {
@@ -860,7 +868,7 @@ pub fn https_post_json(url: &str, body: &str) -> Result<(u16, String), String> {
         let _ = WinHttpSetTimeouts(session.0, 10_000, 10_000, 15_000, 20_000);
         let connect = open(WinHttpConnect(session.0, &HSTRING::from(host), INTERNET_DEFAULT_HTTPS_PORT, 0), "connect")?;
         let request = open(
-            WinHttpOpenRequest(connect.0, &HSTRING::from("POST"), &HSTRING::from(path), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), WINHTTP_FLAG_SECURE),
+            WinHttpOpenRequest(connect.0, &HSTRING::from(method), &HSTRING::from(path), PCWSTR::null(), PCWSTR::null(), std::ptr::null(), WINHTTP_FLAG_SECURE),
             "request",
         )?;
         let mut headers: Vec<u16> = "Content-Type: application/json\r\nAccept: application/json\r\n".encode_utf16().collect();

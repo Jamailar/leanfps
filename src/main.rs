@@ -7,6 +7,7 @@ mod frames;
 mod games;
 mod license;
 mod pergame;
+mod performance;
 mod platform;
 mod readiness;
 mod selftest;
@@ -173,7 +174,7 @@ fn run_window(hidden: bool) {
             }
             let h = std::thread::Builder::new().name("watcher".into()).spawn(move || w.run(rx)).expect("start watcher");
             *watcher_slot.lock().unwrap() = Some(h);
-            Ok(Box::new(ui::App::new(cc, engine, games::GameDb::builtin(), config, shared, store, per_game, tx, licenses)))
+            Ok(Box::new(ui::App::new(cc, engine, games::GameDb::builtin(), config, shared, store, tx, licenses)))
         })
     };
 

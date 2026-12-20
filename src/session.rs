@@ -18,6 +18,7 @@ const PURGE_COOLDOWN: Duration = Duration::from_secs(300);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Applied {
+    pub active: bool,
     pub tweak: String,
     pub title: String,
     pub genre_specific: bool,
@@ -37,6 +38,9 @@ pub struct Session {
     pub game: GameInfo,
     pub baseline: bool,
     pub trial_number: Option<u32>,
+    pub summary: crate::performance::Summary,
+    pub context: String,
+    pub preset: String,
     pub pid: u32,
     pub started: Instant,
     pub applied: Vec<Applied>,
@@ -58,7 +62,10 @@ pub fn should_purge_standby(mem: MemoryInfo, below_free_mb: u64, min_standby_mb:
 impl Session {
     pub fn start(pf: &dyn Platform, catalog: &Catalog, cfg: &Config, store: &Store, per_game: &mut PerGame, game: GameInfo, pid: u32) -> Session {
         let mut s = Session {
-            baseline: cfg.paused,
+            baseline: !cfg.enabled(),
+            summary: Default::default(),
+            context: String::new(),
+            preset: if cfg.is_custom() { "custom".into() } else { cfg.preset.clone() },
             trial_number: None,
             game,
             pid,
@@ -72,10 +79,19 @@ impl Session {
             purges: 0,
         };
         let machine = pf.machine();
-        for t in catalog.tweak.iter().filter(|t| t.scope == Scope::Session) {
-            if !cfg.active(t) || !t.applies_to_genre(s.game.genre) || !t.fits(&machine) {
+        let eligible = |t: &&crate::catalog::Tweak| t.scope == Scope::Session && cfg.active(t)
+            && t.applies_to_genre(s.game.genre) && t.fits(&machine);
+        // One priority write per game. Prefer the highest class and the genre-specific rule on ties.
+        let priority = catalog.tweak.iter().filter(eligible).filter_map(|t|
+            t.actions.iter().find_map(|a| match a {
+                Action::GamePriority { class } => Some((*class,t.is_genre_specific(),t.id.as_str())),
+                _ => None,
+            })).max().map(|(_,_,id)| id);
+        for t in catalog.tweak.iter().filter(eligible) {
+            if t.actions.iter().any(|a| matches!(a,Action::GamePriority{..})) && priority != Some(t.id.as_str()) {
                 continue;
             }
+            let mut active = false;
             let mut result = Ok(());
             let mut protected = false;
             let mut note = None;
@@ -88,6 +104,7 @@ impl Session {
                 }
                 if a.is_sticky() {
                     if per_game.has(&t.id, &exe) {
+                        note = Some("Launch preference already configured".into());
                         continue;
                     }
                     let mut record = |p: &Prior| per_game.record(&t.id, &exe, p.clone());
@@ -100,6 +117,18 @@ impl Session {
                         }
                     }
                     continue;
+                }
+                match a {
+                    Action::GamePriority { class } if pf.priority(pid).ok()==Some(*class) => {
+                        note=Some("Already at the requested priority".into()); continue;
+                    }
+                    Action::MouseAcceleration { enabled } if pf.mouse_params().is_ok_and(|p| (p[2]!=0)==*enabled) => {
+                        note=Some("Already configured".into()); continue;
+                    }
+                    Action::StandbyPurge { .. } => {
+                        note=Some("Monitoring memory pressure".into()); continue;
+                    }
+                    _=>{}
                 }
                 let before = s.priors.len();
                 let priors = &mut s.priors;
@@ -120,7 +149,9 @@ impl Session {
                     }
                 }
                 match outcome {
-                    Ok(_) => {}
+                    Ok(Prior::PriorityMany { items }) if items.is_empty() => note=Some("No matching background tasks".into()),
+                    Ok(Prior::Nothing) => note=Some("No change needed".into()),
+                    Ok(_) => active=true,
                     // Anti-cheat protected games refuse priority changes while running; Windows
                     // can still apply a launch priority to them.
                     Err(e) if matches!(a, Action::GamePriority { class } if *class >= Priority::AboveNormal) => {
@@ -146,9 +177,13 @@ impl Session {
                     }
                 }
             }
-            s.applied.push(Applied { tweak: t.id.clone(), title: t.title.clone(), genre_specific: t.is_genre_specific(), result, protected, note });
+            s.applied.push(Applied { active: active && result.is_ok(), tweak: t.id.clone(), title: t.title.clone(), genre_specific: t.is_genre_specific(), result, protected, note });
         }
         s
+    }
+
+    pub fn pro_applied(&self, cat: &Catalog) -> bool {
+        self.purges>0 || self.applied.iter().any(|a|a.active && cat.get(&a.tweak).is_some_and(|t|t.pro))
     }
 
     /// Called every couple of seconds while the game runs.
@@ -188,7 +223,7 @@ fn revert_and_keep_failures(pf: &dyn Platform, store: &Store, priors: Vec<Entry>
         store.remove(SESSION_FILE);
     } else {
         left.reverse();
-        let _ = store.save(SESSION_FILE, &left);
+        if let Err(e)=store.save(SESSION_FILE, &left) { errs.push(e); }
     }
     errs
 }
@@ -216,7 +251,7 @@ mod tests {
                 (ProcInfo { pid: 3, exe_name: "Discord.exe".into() }, Priority::Normal),
             ];
         });
-        (pf, Catalog::builtin(), Config::default(), Store::temp())
+        (pf, Catalog::builtin(), Config { first_run_done: true, ..Config::default() }, Store::temp())
     }
 
     fn game(genre: Option<Genre>) -> GameInfo {
@@ -224,10 +259,22 @@ mod tests {
     }
 
     #[test]
+    fn observe_first_and_restore_preserve_trial() {
+        let (pf,cat,mut cfg,store)=setup();
+        cfg.set_preset("none");
+        for c in [Config::default(),cfg] {
+            let s=Session::start(&pf,&cat,&c,&store,&mut PerGame::load(&store),game(Some(Genre::Shooter)),2);
+            assert!(s.applied.is_empty() && s.baseline && !c.counts_for_trial());
+            assert!(s.end(&pf,&store).is_empty());
+        }
+    }
+
+    #[test]
     fn shooter_session_applies_and_reverts() {
         let (pf, cat, cfg, store) = setup();
         let s = Session::start(&pf, &cat, &cfg, &store, &mut PerGame::load(&store), game(Some(Genre::Shooter)), 2);
         assert!(s.applied.iter().all(|a| a.result.is_ok()), "{:?}", s.applied);
+        assert_eq!(s.applied.iter().filter(|a| a.tweak.contains("priority") && a.active).count(),1);
         assert!(s.applied.iter().any(|a| a.tweak == "shooter_mouse_accel_off" && a.genre_specific));
         assert!(!s.applied.iter().any(|a| a.tweak == "standby_purge"), "open-world tweak not for shooters");
         pf.with(|st| {
@@ -287,7 +334,7 @@ mod tests {
         let mut pg = PerGame::load(&store);
         let s = Session::start(&pf, &cat, &cfg, &store, &mut pg, game(Some(Genre::Shooter)), 2);
         let prio = s.applied.iter().find(|a| a.tweak == "competitive_priority_high").unwrap();
-        assert!(prio.result.is_ok() && prio.note.is_some(), "{prio:?}");
+        assert!(prio.result.is_ok() && !prio.active && prio.note.is_some(), "{prio:?}");
         let key = crate::engine::ifeo_key("cs2.exe");
         assert_eq!(pf.reg_get(&key, "CpuPriorityClass").unwrap(), Some(crate::catalog::RegData::Dword(3)));
         assert!(s.applied.iter().any(|a| a.tweak == "keep_awake" && a.result.is_ok()));
