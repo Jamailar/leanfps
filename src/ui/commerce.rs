@@ -576,14 +576,19 @@ impl App {
             ui.strong(&r.name);
             ui.label(format!(
                 "{:.0} avg FPS · {:.0} 1% low · {} stutters",
-                r.avg_fps * t as f64,
-                r.low1_fps * t as f64,
+                r.avg_fps,
+                r.low1_fps,
                 r.stutters
             ));
             if let Some(b) = r.reference(&history) {
                 super::reports::compare_runs(ui, b, r);
             } else {
-                ui.small("No matching baseline. Use Performance to compare the same scene.");
+                ui.small("No matching baseline. Repeat one scene with optimization off and on.");
+                if ui.button("Set up a comparison").clicked(){
+                    self.reports.tab=1;
+                    self.shop.panel=Panel::None;
+                    self.track("comparison-intent");
+                }
             }
         }
         ui.label("Keep game presets, background controls and adaptive upload limits. Free measurements stay available.");

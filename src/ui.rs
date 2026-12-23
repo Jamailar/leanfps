@@ -695,8 +695,9 @@ impl App {
 
     fn usage_choice(&mut self, ui: &mut Ui) {
         let mut enabled = self.config.lock().unwrap().usage_events;
-        if check(ui, &mut enabled, "Share app open, trial and upgrade events").clicked() {
+        if check(ui, &mut enabled, "Share app open, trial, report and upgrade events").clicked() {
             self.config.lock().unwrap().usage_events = enabled;
+            if enabled {self.track("usage-enabled");}
             self.save_config();
         }
         ui.small("Optional · No game names, hardware or FPS. Change in Settings.");
@@ -802,7 +803,7 @@ impl App {
                     }
                 }
                 if let Some(last) = last {
-                    if ghost_button(ui,"View performance report").clicked(){self.reports.tab=1;}
+                    if ghost_button(ui,"View performance report").clicked(){self.track("report-open");self.reports.selected=Some(last.record.started);self.reports.filter.clear();self.reports.tab=1;}
                     let r = &last.record;
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
@@ -827,12 +828,9 @@ impl App {
                         }
                     }
                     if r.baseline {
-                        ui.label(if r.minutes >= 1.0 { "Baseline saved. Turn optimization on and repeat the same scene and settings." } else { "Repeat with optimization off for at least one minute." });
+                        ui.label(if r.minutes >= 1.0 && !r.context.is_empty() { "Baseline saved. Turn optimization on and repeat the same scene and settings." } else { "Repeat with optimization off for 60+ seconds. Keep power and resolution fixed." });
                     } else if let Some(b) = &last.before {
-                        ui.strong("Last optimization-off run → this run");
-                        ui.label(format!("Average {:.1} → {:.1} FPS   ·   1% low {:.1} → {:.1} FPS", b.avg_fps, r.avg_fps, b.low1_fps, r.low1_fps));
-                        ui.label(format!("0.1% low {:.1} → {:.1} FPS   ·   Stutters/min {:.1} → {:.1}", b.low01_fps, r.low01_fps, b.stutters_per_min(), r.stutters_per_min()));
-                        ui.small("Compare only matching scenes and settings. Other changes can affect results.");
+                        reports::compare_runs(ui,b,r);
                     } else if let Some((avg, low, n)) = last.usual {
                         compare(ui, r.avg_fps, r.low1_fps, avg, low, n);
                     }

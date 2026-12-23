@@ -16,6 +16,7 @@ pub struct Sample {
     pub retry: Option<f64>,
     pub pages: Option<f64>,
     pub ram: Option<f64>,
+    pub available_mb: Option<f64>,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 struct Mean {
@@ -49,6 +50,7 @@ pub struct Summary {
     retry: Mean,
     pages: Mean,
     ram: Mean,
+    available_mb: Mean,
 }
 impl Summary {
     pub fn add(&mut self, s: Sample) {
@@ -72,6 +74,7 @@ impl Summary {
         self.retry.add(s.retry);
         self.pages.add(s.pages);
         self.ram.add(s.ram);
+        self.available_mb.add(s.available_mb);
     }
     pub fn average(self) -> Sample {
         Sample {
@@ -87,6 +90,7 @@ impl Summary {
             retry: self.retry.value(),
             pages: self.pages.value(),
             ram: self.ram.value(),
+            available_mb: self.available_mb.value(),
         }
     }
     pub fn advice(self, fps: f64, low: f64, target: f64) -> (&'static str, &'static str) {
@@ -146,11 +150,12 @@ impl Monitor {
         let mut s = self.query.as_ref().map(|q| q.sample(_pid)).unwrap_or_default();
         #[cfg(not(windows))]
         let mut s = Sample::default();
-        s.ram = pf
+        let memory = pf
             .memory_info()
             .ok()
-            .filter(|m| m.total_mb > 0)
-            .map(|m| 100. * m.total_mb.saturating_sub(m.avail_mb) as f64 / m.total_mb as f64);
+            .filter(|m| m.total_mb > 0);
+        s.available_mb=memory.as_ref().map(|m|m.avail_mb as f64);
+        s.ram=memory.map(|m| 100. * m.total_mb.saturating_sub(m.avail_mb) as f64 / m.total_mb as f64);
         s
     }
 }

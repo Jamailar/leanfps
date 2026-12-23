@@ -272,3 +272,15 @@ and shows your measured FPS and 1% lows so you can judge for yourself. See the
 MIT, see `LICENSE`. The Inter fonts in `res/fonts/` are under the SIL Open Font License.
 
 Website: [leanfps.com](https://leanfps.com/) · [About](https://leanfps.com/about/) · [Terms](https://leanfps.com/terms/)
+
+## Compare two runs (0.5.0)
+
+In Performance, start a test. Record the same route twice, first off, then on.
+Exit after each run with at least 600 frames and 60 measured seconds. Within
+24 hours LeanFPS matches executable path, GPU, desktop resolution and power
+source. Match scene, graphics settings and FPS cap yourself. The report shows
+both directions of change, including regressions. The top bar is off, the
+bottom bar on, scaled independently per metric. P99 uses the 1% low frame
+time bucket. RAM availability and CPU usage cover the whole PC. Optional
+1.1.1.1 probes need five replies per run and cannot measure game packet loss.
+The copy button only writes the comparison to your clipboard.

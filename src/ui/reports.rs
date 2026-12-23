@@ -78,31 +78,31 @@ fn chart(ui: &mut Ui, records: &[Record], exe: &str) {
 }
 
 pub(super) fn compare_runs(ui: &mut Ui, b: &Record, r: &Record) {
-    ui.strong("Optimization off → on");
-    for (name, a, z) in [
-        ("Average", b.avg_fps, r.avg_fps),
-        ("1% low", b.low1_fps, r.low1_fps),
-        ("0.1% low", b.low01_fps, r.low01_fps),
-        ("Stutters/min", b.stutters_per_min(), r.stutters_per_min()),
-    ] {
-        let change = if a > 0. {
-            format!("  ({:+.1}%)", 100. * (z - a) / a)
-        } else {
-            String::new()
-        };
-        ui.label(format!("{name}    {a:.1} → {z:.1}{change}"));
-    }
-    if b.link.reference && r.link.reference && b.link.attempts >= 5 && r.link.attempts >= 5 {
-        if let (Some(a), Some(z)) = (b.link.avg(), r.link.avg()) {
-            ui.label(format!("Reference latency  {a:.1} → {z:.1} ms"));
+    let rows = crate::impact::rows(b,r);
+    let p=pal(ui);
+    ui.heading(crate::impact::headline(&rows));
+    ui.small(format!("Top: OFF {:.1} min ({}) · Bottom: ON {:.1} min", b.minutes,elapsed(b.started),r.minutes));
+    for (index,row) in rows.into_iter().enumerate() {
+        let color=match row.direction {1=>p.accent_text,-1=>p.warn,_=>p.muted};
+        ui.horizontal_wrapped(|ui|{
+            ui.strong(row.name);
+            ui.label(row.values);
+            ui.colored_label(color,egui::RichText::new(row.change).strong());
+        });
+        if index < 3 {
+            let max=row.pair[0].max(row.pair[1]);
+            if max > 0. {
+                let (rect,_)=ui.allocate_exact_size(Vec2::new(ui.available_width(),12.),Sense::hover());
+                for (i,value) in row.pair.iter().enumerate(){
+                    let bar=egui::Rect::from_min_size(rect.min+Vec2::new(0.,6.*i as f32),Vec2::new(rect.width()*(*value/max) as f32,4.));
+                    if *value>0. {ui.painter().rect_filled(bar,2,if i==0 {p.faint} else {color});}
+                }
+            }
         }
     }
-    if let (Some(a), Some(z)) = (b.summary.average().retry, r.summary.average().retry) {
-        ui.small(format!(
-            "PC TCPv4 retries/s  {a:.1} → {z:.1} · Match background transfers and check ping in-game."
-        ));
-    }
-    ui.small("Check the same scene, game settings, driver and frame cap. This comparison cannot isolate every change.");
+    ui.small("Higher FPS and fewer stutters are better. P99 is the slow-frame threshold. pp = percentage points.");
+    ui.small(crate::impact::NOTE);
+    if ui.button("Copy comparison").clicked(){ui.ctx().copy_text(crate::impact::text(b,r));}
 }
 
 fn elapsed(t: u64) -> String {
@@ -135,9 +135,12 @@ impl App {
                 return;
             }
             self.reports.last = sh.report_id;
-            sh.last_game.as_ref().map(|g| g.record.clone())
+            sh.last_game.clone()
         };
-        let Some(r) = report else { return };
+        let Some(game) = report else { return };
+        let r=game.record;
+        self.track("report-ready");
+        if r.minutes>=1. && !r.context.is_empty(){self.track(if r.baseline{"baseline-ready"}else{"measured-run"});}
         self.shop.report=Some(Instant::now());
         self.reports.selected = None;
         self.reports.filter.clear();
@@ -157,6 +160,11 @@ impl App {
             }
             _ => {}
         }
+        if let Some(b)=game.before {
+            let rows=crate::impact::rows(&b,&r);
+            message=format!("{} · 1% low {} · Stutters/min {}. Open Performance.",r.name,rows[0].change,rows[1].change);
+            self.track("comparison-ready");
+        }
         if self.config.lock().unwrap().report_notifications {
             self.tray.report(&message);
         }
@@ -172,6 +180,7 @@ impl App {
                 ui.small("Starting restores game settings. Reapply the desired profile in Games after the baseline.");
             }
             if primary_button(ui, "Start performance test").clicked() {
+                self.track("comparison-start");
                 self.reports.test = Test::Restoring;
                 self.set_paused(true);
             }
@@ -353,6 +362,9 @@ impl App {
                 ));
             }
         });
+        if !playing && free && r.reference(&history).is_some() && ui.link("Compare Pro features and plans").clicked(){
+            self.plans("from-summary");
+        }
         ui.add_space(10.);
         ui.heading("Game history");
         ui.add(egui::TextEdit::singleline(&mut self.reports.filter).hint_text("Filter games"));
