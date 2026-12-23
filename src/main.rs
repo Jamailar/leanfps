@@ -4,6 +4,7 @@ mod catalog;
 mod config;
 mod engine;
 mod frames;
+mod impact;
 mod games;
 mod license;
 mod pergame;
