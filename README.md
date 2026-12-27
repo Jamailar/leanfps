@@ -295,3 +295,9 @@ If no frames arrive, the app reports available system samples and explains
 why FPS is missing. The latest snapshot is stored locally in latest-session.json.
 Using Settings to opt in enables anonymous build, report-stage and checkout
 diagnostics. A first opted-in open can be an existing user updating the app.
+
+## GPU, PSU & cable check (0.6.0)
+
+Performance → GPU, PSU & cable compatibility. The optional local checker compares user-selected part numbers and measured clearances, even offline. No hardware inventory leaves the device. A match covers only the published checks. No wiring advice, electrical testing or automatic power changes. Open the manufacturer links before purchase.
+
+The dated snapshot in data/compatibility.json is also shipped by the LeanFPS site (src/content/compatibility.json). Keep both snapshots identical. Review manufacturer manuals and product pages together before changing a part. Only reviewed Corsair direct cable families 4 and 5 are handled. Check the explicit exceptions for 5090 and 5070 and run the parts test and the site compatibility tests together.

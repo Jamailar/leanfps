@@ -4,6 +4,7 @@
 //! the mint gradient; dark mode keeps the icon's graphite, light mode puts the same mint on paper.
 
 mod commerce;
+mod compatibility;
 use commerce::{Commerce,Panel};
 mod reports;
 use reports::{Reports,Test};
@@ -191,6 +192,7 @@ pub struct App {
     power_flipped: Option<Instant>,
     tip_index: HashMap<String, usize>,
     readiness_open: bool,
+    compatibility: compatibility::Checker,
 }
 
 /// Results of license calls, which run on a worker thread so the window never waits.
@@ -276,6 +278,7 @@ impl App {
             activation: None,
             tip_index: HashMap::new(),
             readiness_open: false,
+            compatibility: Default::default(),
         }
     }
 
