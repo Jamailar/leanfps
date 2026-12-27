@@ -1,65 +1,1165 @@
 {
   "checked": "2026-12-28",
   "gpu": {
-    "5080": {
-      "name": "RTX 5080 Founders Edition",
-      "watts": 850,
-      "pin": 450,
-      "dim": [
-        304,
-        137,
-        61,
-        36
-      ],
-      "cpu": "9950X",
-      "warning": "",
-      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/",
-      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5080-user-guide-r2.pdf"
-    },
-    "4080": {
-      "name": "RTX 4080 SUPER Founders Edition",
+    "gv-n5070gaming-oc-12gd": {
+      "name": "Gigabyte RTX 5070 GAMING OC 12G",
+      "model": "GV-N5070GAMING OC-12GD",
       "watts": 750,
-      "pin": 450,
       "dim": [
-        304,
-        137,
-        61,
-        36
+        327,
+        132,
+        56,
+        0
       ],
-      "cpu": "5900X",
-      "warning": "",
-      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4080-family/",
-      "guide": "https://www.nvidia.com/content/geforce-gtx/GEFORCE_RTX_4080_SUPER_User_Guide_Rev1.pdf"
+      "url": "https://www.gigabyte.com/Graphics-Card/GV-N5070GAMING-OC-12GD/sp",
+      "socket": 16,
+      "count": 1,
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "Gigabyte"
     },
-    "5090": {
-      "name": "RTX 5090 Founders Edition",
-      "watts": 1000,
-      "pin": 600,
+    "gv-n507tgaming-oc-16gd": {
+      "name": "Gigabyte RTX 5070 Ti GAMING OC 16G",
+      "model": "GV-N507TGAMING OC-16GD",
+      "watts": 750,
+      "dim": [
+        342,
+        142,
+        70,
+        0
+      ],
+      "url": "https://www.gigabyte.com/Graphics-Card/GV-N507TGAMING-OC-16GD/sp",
+      "socket": 16,
+      "count": 1,
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "Gigabyte"
+    },
+    "gv-n507twf3oc-16gd": {
+      "name": "Gigabyte RTX 5070 Ti WINDFORCE OC SFF 16G",
+      "model": "GV-N507TWF3OC-16GD",
+      "watts": 750,
       "dim": [
         304,
-        137,
+        126,
+        50,
+        0
+      ],
+      "url": "https://www.gigabyte.com/Graphics-Card/GV-N507TWF3OC-16GD/sp",
+      "socket": 16,
+      "count": 1,
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "Gigabyte"
+    },
+    "gv-n5070wf3oc-12gd": {
+      "name": "Gigabyte RTX 5070 WINDFORCE OC SFF 12G",
+      "model": "GV-N5070WF3OC-12GD",
+      "watts": 750,
+      "dim": [
+        282,
+        110,
+        50,
+        0
+      ],
+      "url": "https://www.gigabyte.com/Graphics-Card/GV-N5070WF3OC-12GD/sp",
+      "socket": 16,
+      "count": 1,
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "Gigabyte"
+    },
+    "gv-n5080gaming-oc-16gd": {
+      "name": "Gigabyte RTX 5080 GAMING OC 16G",
+      "model": "GV-N5080GAMING OC-16GD",
+      "watts": 850,
+      "dim": [
+        340,
+        140,
+        70,
+        0
+      ],
+      "url": "https://www.gigabyte.com/Graphics-Card/GV-N5080GAMING-OC-16GD/sp",
+      "socket": 16,
+      "count": 1,
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "Gigabyte"
+    },
+    "gv-n5080wf3oc-16gd": {
+      "name": "Gigabyte RTX 5080 WINDFORCE OC SFF 16G",
+      "model": "GV-N5080WF3OC-16GD",
+      "watts": 850,
+      "dim": [
+        304,
+        126,
+        50,
+        0
+      ],
+      "url": "https://www.gigabyte.com/Graphics-Card/GV-N5080WF3OC-16GD/sp",
+      "socket": 16,
+      "count": 1,
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "Gigabyte"
+    },
+    "gv-n5090gaming-oc-32gd": {
+      "name": "Gigabyte RTX 5090 GAMING OC 32G",
+      "model": "GV-N5090GAMING OC-32GD",
+      "watts": 1000,
+      "dim": [
+        342,
+        152,
+        70,
+        0
+      ],
+      "url": "https://www.gigabyte.com/Graphics-Card/GV-N5090GAMING-OC-32GD/sp",
+      "socket": 16,
+      "count": 1,
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5090",
+      "brand": "Gigabyte"
+    },
+    "4070-super-12g-gaming-x-slim": {
+      "name": "MSI RTX 4070 SUPER 12G GAMING X SLIM",
+      "model": "",
+      "watts": 650,
+      "dim": [
+        307,
+        125,
+        46,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4070-SUPER-12G-GAMING-X-SLIM.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4070 SUPER",
+      "brand": "MSI"
+    },
+    "4070-super-12g-gaming-x-slim-white": {
+      "name": "MSI RTX 4070 SUPER 12G GAMING X SLIM WHITE",
+      "model": "",
+      "watts": 650,
+      "dim": [
+        307,
+        125,
+        46,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4070-SUPER-12G-GAMING-X-SLIM-WHITE.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4070 SUPER",
+      "brand": "MSI"
+    },
+    "4070-super-12g-ventus-2x-oc": {
+      "name": "MSI RTX 4070 SUPER 12G VENTUS 2X OC",
+      "model": "",
+      "watts": 650,
+      "dim": [
+        242,
+        125,
+        43,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4070-SUPER-12G-VENTUS-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4070 SUPER",
+      "brand": "MSI"
+    },
+    "4070-super-12g-ventus-3x-oc": {
+      "name": "MSI RTX 4070 SUPER 12G VENTUS 3X OC",
+      "model": "",
+      "watts": 650,
+      "dim": [
+        308,
+        120,
+        43,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4070-SUPER-12G-VENTUS-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4070 SUPER",
+      "brand": "MSI"
+    },
+    "4070-ti-super-16g-gaming-x-slim": {
+      "name": "MSI RTX 4070 Ti SUPER 16G GAMING X SLIM",
+      "model": "",
+      "watts": 700,
+      "dim": [
+        307,
+        125,
+        51,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4070-Ti-SUPER-16G-GAMING-X-SLIM.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4070 Ti SUPER",
+      "brand": "MSI"
+    },
+    "4070-ti-super-16g-gaming-x-slim-white": {
+      "name": "MSI RTX 4070 Ti SUPER 16G GAMING X SLIM WHITE",
+      "model": "",
+      "watts": 700,
+      "dim": [
+        307,
+        125,
+        51,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4070-Ti-SUPER-16G-GAMING-X-SLIM-WHITE.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4070 Ti SUPER",
+      "brand": "MSI"
+    },
+    "4070-ti-super-16g-ventus-2x-oc": {
+      "name": "MSI RTX 4070 Ti SUPER 16G VENTUS 2X OC",
+      "model": "",
+      "watts": 700,
+      "dim": [
+        242,
+        125,
+        51,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4070-Ti-SUPER-16G-VENTUS-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4070 Ti SUPER",
+      "brand": "MSI"
+    },
+    "4070-ti-super-16g-ventus-3x-oc": {
+      "name": "MSI RTX 4070 Ti SUPER 16G VENTUS 3X OC",
+      "model": "",
+      "watts": 700,
+      "dim": [
+        308,
+        120,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4070-Ti-SUPER-16G-VENTUS-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4070 Ti SUPER",
+      "brand": "MSI"
+    },
+    "4080-super-16g-expert": {
+      "name": "MSI RTX 4080 SUPER 16G EXPERT",
+      "model": "",
+      "watts": 850,
+      "dim": [
+        312,
+        141,
         61,
         0
       ],
-      "cpu": "9950X",
-      "warning": "R2 lists 1000 W and 600 W. The installation page lists 850 W and 450 W. Confirm with NVIDIA before buying.",
-      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
-      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5090-user-guide-r2.pdf"
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4080-SUPER-16G-EXPERT.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4080 SUPER",
+      "brand": "MSI"
     },
-    "5070": {
-      "name": "RTX 5070 Founders Edition",
-      "watts": 650,
-      "pin": 360,
+    "4080-super-16g-gaming-x-slim": {
+      "name": "MSI RTX 4080 SUPER 16G GAMING X SLIM",
+      "model": "",
+      "watts": 850,
       "dim": [
-        244,
-        112,
+        322,
+        136,
+        62,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4080-SUPER-16G-GAMING-X-SLIM.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4080 SUPER",
+      "brand": "MSI"
+    },
+    "4080-super-16g-suprim-x": {
+      "name": "MSI RTX 4080 SUPER 16G SUPRIM X",
+      "model": "",
+      "watts": 850,
+      "dim": [
+        336,
+        142,
+        78,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4080-SUPER-16G-SUPRIM-X.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4080 SUPER",
+      "brand": "MSI"
+    },
+    "4080-super-16g-ventus-3x-oc": {
+      "name": "MSI RTX 4080 SUPER 16G VENTUS 3X OC",
+      "model": "",
+      "watts": 750,
+      "dim": [
+        322,
+        136,
+        62,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-4080-SUPER-16G-VENTUS-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "4080 SUPER",
+      "brand": "MSI"
+    },
+    "5060-8g-gaming-oc": {
+      "name": "MSI RTX 5060 8G GAMING OC",
+      "model": "G5060-8GC",
+      "watts": 550,
+      "dim": [
+        248,
+        135,
         41,
         0
       ],
-      "cpu": "9950X",
-      "warning": "R2 specifies a 360 W cable and 244 mm clearance. The family table lists 300 W and a 242 mm card. Confirm routing and the cable with NVIDIA.",
-      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070-family/",
-      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5070-user-guide-r2.pdf"
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-8G-GAMING-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060",
+      "brand": "MSI"
+    },
+    "5060-8g-gaming-trio-oc": {
+      "name": "MSI RTX 5060 8G GAMING TRIO OC",
+      "model": "G5060-8GTC",
+      "watts": 550,
+      "dim": [
+        300,
+        125,
+        44,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-8G-GAMING-TRIO-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060",
+      "brand": "MSI"
+    },
+    "5060-8g-inspire-2x-oc": {
+      "name": "MSI RTX 5060 8G INSPIRE 2X OC",
+      "model": "G5060-8I2C",
+      "watts": 550,
+      "dim": [
+        204,
+        117,
+        41,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-8G-INSPIRE-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060",
+      "brand": "MSI"
+    },
+    "5060-8g-shadow-2x-oc": {
+      "name": "MSI RTX 5060 8G SHADOW 2X OC",
+      "model": "G5060-8S2C",
+      "watts": 550,
+      "dim": [
+        197,
+        120,
+        40,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-8G-SHADOW-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060",
+      "brand": "MSI"
+    },
+    "5060-8g-ventus-2x-oc": {
+      "name": "MSI RTX 5060 8G VENTUS 2X OC",
+      "model": "G5060-8V2C",
+      "watts": 550,
+      "dim": [
+        197,
+        120,
+        41,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-8G-VENTUS-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060",
+      "brand": "MSI"
+    },
+    "5060-8g-ventus-2x-oc-white": {
+      "name": "MSI RTX 5060 8G VENTUS 2X OC WHITE",
+      "model": "G5060-8V2CW",
+      "watts": 550,
+      "dim": [
+        197,
+        120,
+        41,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-8G-VENTUS-2X-OC-WHITE.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060",
+      "brand": "MSI"
+    },
+    "5060-8g-ventus-3x-oc": {
+      "name": "MSI RTX 5060 8G VENTUS 3X OC",
+      "model": "G5060-8V3C",
+      "watts": 550,
+      "dim": [
+        303,
+        121,
+        41,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-8G-VENTUS-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060",
+      "brand": "MSI"
+    },
+    "5060-ti-16g-gaming-oc": {
+      "name": "MSI RTX 5060 Ti 16G GAMING OC",
+      "model": "G506T-16GC",
+      "watts": 600,
+      "dim": [
+        247,
+        135,
+        51,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-16G-GAMING-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5060-ti-16g-gaming-trio-oc": {
+      "name": "MSI RTX 5060 Ti 16G GAMING TRIO OC",
+      "model": "G506T-16GTC",
+      "watts": 600,
+      "dim": [
+        300,
+        125,
+        44,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-16G-GAMING-TRIO-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5060-ti-16g-inspire-2x-oc": {
+      "name": "MSI RTX 5060 Ti 16G INSPIRE 2X OC",
+      "model": "G506T-16I2C",
+      "watts": 600,
+      "dim": [
+        204,
+        117,
+        50,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-16G-INSPIRE-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5060-ti-16g-ventus-2x-oc-plus": {
+      "name": "MSI RTX 5060 Ti 16G VENTUS 2X OC PLUS",
+      "model": "G506T-16V2CP",
+      "watts": 600,
+      "dim": [
+        227,
+        126,
+        41,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-16G-VENTUS-2X-OC-PLUS.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5060-ti-16g-ventus-3x-oc": {
+      "name": "MSI RTX 5060 Ti 16G VENTUS 3X OC",
+      "model": "G506T-16V3C",
+      "watts": 600,
+      "dim": [
+        304,
+        121,
+        44,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-16G-VENTUS-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5060-ti-8g-gaming-oc": {
+      "name": "MSI RTX 5060 Ti 8G GAMING OC",
+      "model": "G506T-8GC",
+      "watts": 600,
+      "dim": [
+        247,
+        135,
+        51,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-8G-GAMING-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5060-ti-8g-gaming-trio-oc": {
+      "name": "MSI RTX 5060 Ti 8G GAMING TRIO OC",
+      "model": "G506T-8GTC",
+      "watts": 600,
+      "dim": [
+        300,
+        125,
+        44,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-8G-GAMING-TRIO-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5060-ti-8g-inspire-2x-oc": {
+      "name": "MSI RTX 5060 Ti 8G INSPIRE 2X OC",
+      "model": "G506T-8I2C",
+      "watts": 600,
+      "dim": [
+        204,
+        117,
+        50,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-8G-INSPIRE-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5060-ti-8g-ventus-2x-oc-plus": {
+      "name": "MSI RTX 5060 Ti 8G VENTUS 2X OC PLUS",
+      "model": "G506T-8V2CP",
+      "watts": 600,
+      "dim": [
+        227,
+        126,
+        41,
+        0
+      ],
+      "socket": 8,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5060-Ti-8G-VENTUS-2X-OC-PLUS.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5060 Ti",
+      "brand": "MSI"
+    },
+    "5070-12g-gaming-trio-oc": {
+      "name": "MSI RTX 5070 12G GAMING TRIO OC",
+      "model": "G5070-12GTC",
+      "watts": 650,
+      "dim": [
+        338,
+        140,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-GAMING-TRIO-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-12g-gaming-trio-oc-white": {
+      "name": "MSI RTX 5070 12G GAMING TRIO OC WHITE",
+      "model": "G5070-12GTCW",
+      "watts": 650,
+      "dim": [
+        338,
+        140,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-GAMING-TRIO-OC-WHITE.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-12g-inspire-3x-oc": {
+      "name": "MSI RTX 5070 12G INSPIRE 3X OC",
+      "model": "G5070-12I3C",
+      "watts": 650,
+      "dim": [
+        288,
+        112,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-INSPIRE-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-12g-shadow-2x-oc": {
+      "name": "MSI RTX 5070 12G SHADOW 2X OC",
+      "model": "G5070-12S2C",
+      "watts": 650,
+      "dim": [
+        231,
+        126,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-SHADOW-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-12g-shadow-3x-oc": {
+      "name": "MSI RTX 5070 12G SHADOW 3X OC",
+      "model": "G5070-12S3C",
+      "watts": 650,
+      "dim": [
+        303,
+        121,
+        49,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-SHADOW-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-12g-vanguard-soc": {
+      "name": "MSI RTX 5070 12G VANGUARD SOC",
+      "model": "G5070-12VGS",
+      "watts": 650,
+      "dim": [
+        337,
+        140,
+        61,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-VANGUARD-SOC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-12g-ventus-2x-oc": {
+      "name": "MSI RTX 5070 12G VENTUS 2X OC",
+      "model": "G5070-12V2C",
+      "watts": 650,
+      "dim": [
+        236,
+        126,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-VENTUS-2X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-12g-ventus-2x-oc-white": {
+      "name": "MSI RTX 5070 12G VENTUS 2X OC WHITE",
+      "model": "G5070-12V2CW",
+      "watts": 650,
+      "dim": [
+        236,
+        126,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-VENTUS-2X-OC-WHITE.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-12g-ventus-3x-oc": {
+      "name": "MSI RTX 5070 12G VENTUS 3X OC",
+      "model": "G5070-12V3C",
+      "watts": 650,
+      "dim": [
+        302,
+        121,
+        49,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-12G-VENTUS-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070",
+      "brand": "MSI"
+    },
+    "5070-ti-16g-gaming-trio-oc": {
+      "name": "MSI RTX 5070 Ti 16G GAMING TRIO OC",
+      "model": "G507T-16GTC",
+      "watts": 750,
+      "dim": [
+        338,
+        140,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-Ti-16G-GAMING-TRIO-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "MSI"
+    },
+    "5070-ti-16g-gaming-trio-oc-plus": {
+      "name": "MSI RTX 5070 Ti 16G GAMING TRIO OC PLUS",
+      "model": "G507T-16GTCP",
+      "watts": 750,
+      "dim": [
+        338,
+        140,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-Ti-16G-GAMING-TRIO-OC-PLUS.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "MSI"
+    },
+    "5070-ti-16g-gaming-trio-oc-white": {
+      "name": "MSI RTX 5070 Ti 16G GAMING TRIO OC WHITE",
+      "model": "G507T-16GTCW",
+      "watts": 750,
+      "dim": [
+        338,
+        140,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-Ti-16G-GAMING-TRIO-OC-WHITE.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "MSI"
+    },
+    "5070-ti-16g-inspire-3x-oc": {
+      "name": "MSI RTX 5070 Ti 16G INSPIRE 3X OC",
+      "model": "G507T-16I3C",
+      "watts": 750,
+      "dim": [
+        288,
+        112,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-Ti-16G-INSPIRE-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "MSI"
+    },
+    "5070-ti-16g-shadow-3x-oc": {
+      "name": "MSI RTX 5070 Ti 16G SHADOW 3X OC",
+      "model": "G507T-16S3C",
+      "watts": 750,
+      "dim": [
+        303,
+        121,
+        49,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-Ti-16G-SHADOW-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "MSI"
+    },
+    "5070-ti-16g-vanguard-soc": {
+      "name": "MSI RTX 5070 Ti 16G VANGUARD SOC",
+      "model": "G507T-16VGS",
+      "watts": 750,
+      "dim": [
+        357,
+        151,
+        66,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-Ti-16G-VANGUARD-SOC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "MSI"
+    },
+    "5070-ti-16g-vanguard-soc-launch-edition": {
+      "name": "MSI RTX 5070 Ti 16G VANGUARD SOC LAUNCH EDITION",
+      "model": "G507T-16VGSL",
+      "watts": 750,
+      "dim": [
+        357,
+        151,
+        66,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-Ti-16G-VANGUARD-SOC-LAUNCH-EDITION.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "MSI"
+    },
+    "5070-ti-16g-ventus-3x-oc": {
+      "name": "MSI RTX 5070 Ti 16G VENTUS 3X OC",
+      "model": "G507T-16V3C",
+      "watts": 750,
+      "dim": [
+        303,
+        121,
+        49,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5070-Ti-16G-VENTUS-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5070 Ti",
+      "brand": "MSI"
+    },
+    "5080-16g-gaming-trio-oc": {
+      "name": "MSI RTX 5080 16G GAMING TRIO OC",
+      "model": "G5080-16GTC",
+      "watts": 850,
+      "dim": [
+        338,
+        140,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5080-16G-GAMING-TRIO-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "MSI"
+    },
+    "5080-16g-gaming-trio-oc-white": {
+      "name": "MSI RTX 5080 16G GAMING TRIO OC WHITE",
+      "model": "G5080-16GTCW",
+      "watts": 850,
+      "dim": [
+        338,
+        140,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5080-16G-GAMING-TRIO-OC-WHITE.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "MSI"
+    },
+    "5080-16g-inspire-3x-oc": {
+      "name": "MSI RTX 5080 16G INSPIRE 3X OC",
+      "model": "G5080-16I3C",
+      "watts": 850,
+      "dim": [
+        288,
+        112,
+        50,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5080-16G-INSPIRE-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "MSI"
+    },
+    "5080-16g-suprim-soc": {
+      "name": "MSI RTX 5080 16G SUPRIM SOC",
+      "model": "G5080-16SPS",
+      "watts": 850,
+      "dim": [
+        359,
+        150,
+        76,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5080-16G-SUPRIM-SOC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "MSI"
+    },
+    "5080-16g-vanguard-soc": {
+      "name": "MSI RTX 5080 16G VANGUARD SOC",
+      "model": "G5080-16VGS",
+      "watts": 850,
+      "dim": [
+        357,
+        151,
+        66,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5080-16G-VANGUARD-SOC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "MSI"
+    },
+    "5080-16g-vanguard-soc-launch-edition": {
+      "name": "MSI RTX 5080 16G VANGUARD SOC LAUNCH EDITION",
+      "model": "G5080-16VGSL",
+      "watts": 850,
+      "dim": [
+        357,
+        151,
+        66,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5080-16G-VANGUARD-SOC-LAUNCH-EDITION.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "MSI"
     },
     "msi": {
       "name": "MSI RTX 5080 16G VENTUS 3X OC",
@@ -74,33 +1174,904 @@
       "cpu": "",
       "warning": "MSI lists one 16-pin input and recommends ATX 3.1. Confirm cable rating and routing with MSI.",
       "url": "https://www.msi.com/Graphics-Card/GeForce-RTX-5080-16G-VENTUS-3X-OC/Specification",
-      "guide": ""
+      "guide": "",
+      "socket": 16,
+      "model": "",
+      "count": 1,
+      "chip": "5080",
+      "brand": "MSI"
+    },
+    "5080-16g-ventus-3x-oc-plus": {
+      "name": "MSI RTX 5080 16G VENTUS 3X OC PLUS",
+      "model": "G5080-16V3CP",
+      "watts": 850,
+      "dim": [
+        303,
+        121,
+        49,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5080-16G-VENTUS-3X-OC-PLUS.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "MSI"
+    },
+    "5080-16g-ventus-3x-oc-white": {
+      "name": "MSI RTX 5080 16G VENTUS 3X OC WHITE",
+      "model": "G5080-16V3CW",
+      "watts": 850,
+      "dim": [
+        303,
+        121,
+        49,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5080-16G-VENTUS-3X-OC-WHITE.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5080",
+      "brand": "MSI"
+    },
+    "5090-32g-gaming-trio-oc": {
+      "name": "MSI RTX 5090 32G GAMING TRIO OC",
+      "model": "G5090-32GTC",
+      "watts": 1000,
+      "dim": [
+        359,
+        149,
+        70,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5090-32G-GAMING-TRIO-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5090",
+      "brand": "MSI"
+    },
+    "5090-32g-suprim-soc": {
+      "name": "MSI RTX 5090 32G SUPRIM SOC",
+      "model": "G5090-32SPS",
+      "watts": 1000,
+      "dim": [
+        359,
+        150,
+        76,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5090-32G-SUPRIM-SOC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5090",
+      "brand": "MSI"
+    },
+    "5090-32g-vanguard-soc": {
+      "name": "MSI RTX 5090 32G VANGUARD SOC",
+      "model": "G5090-32VGS",
+      "watts": 1000,
+      "dim": [
+        357,
+        151,
+        76,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5090-32G-VANGUARD-SOC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5090",
+      "brand": "MSI"
+    },
+    "5090-32g-vanguard-soc-launch-edition": {
+      "name": "MSI RTX 5090 32G VANGUARD SOC LAUNCH EDITION",
+      "model": "G5090-32VGSL",
+      "watts": 1000,
+      "dim": [
+        357,
+        151,
+        76,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5090-32G-VANGUARD-SOC-LAUNCH-EDITION.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5090",
+      "brand": "MSI"
+    },
+    "5090-32g-ventus-3x-oc": {
+      "name": "MSI RTX 5090 32G VENTUS 3X OC",
+      "model": "G5090-32V3C",
+      "watts": 1000,
+      "dim": [
+        325,
+        139,
+        67,
+        0
+      ],
+      "socket": 16,
+      "count": 1,
+      "url": "https://storage-asset.msi.com/datasheet/vga/global/GeForce-RTX-5090-32G-VENTUS-3X-OC.pdf",
+      "cpu": "",
+      "guide": "",
+      "pin": 0,
+      "warning": "Confirm cable rating and routing with the board maker.",
+      "chip": "5090",
+      "brand": "MSI"
+    },
+    "4080": {
+      "name": "RTX 4080 SUPER Founders Edition",
+      "watts": 750,
+      "pin": 450,
+      "dim": [
+        304,
+        137,
+        61,
+        36
+      ],
+      "cpu": "5900X",
+      "warning": "",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4080-family/",
+      "guide": "https://www.nvidia.com/content/geforce-gtx/GEFORCE_RTX_4080_SUPER_User_Guide_Rev1.pdf",
+      "socket": 16,
+      "model": "",
+      "count": 1,
+      "chip": "4080 SUPER",
+      "brand": "NVIDIA"
+    },
+    "5070": {
+      "name": "RTX 5070 Founders Edition",
+      "watts": 650,
+      "pin": 360,
+      "dim": [
+        244,
+        112,
+        41,
+        0
+      ],
+      "cpu": "9950X",
+      "warning": "R2 specifies a 360 W cable and 244 mm clearance. The family table lists 300 W and a 242 mm card. Confirm routing and the cable with NVIDIA.",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070-family/",
+      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5070-user-guide-r2.pdf",
+      "socket": 16,
+      "model": "",
+      "count": 1,
+      "chip": "5070",
+      "brand": "NVIDIA"
+    },
+    "5080": {
+      "name": "RTX 5080 Founders Edition",
+      "watts": 850,
+      "pin": 450,
+      "dim": [
+        304,
+        137,
+        61,
+        36
+      ],
+      "cpu": "9950X",
+      "warning": "",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/",
+      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5080-user-guide-r2.pdf",
+      "socket": 16,
+      "model": "",
+      "count": 1,
+      "chip": "5080",
+      "brand": "NVIDIA"
+    },
+    "5090": {
+      "name": "RTX 5090 Founders Edition",
+      "watts": 1000,
+      "pin": 600,
+      "dim": [
+        304,
+        137,
+        61,
+        0
+      ],
+      "cpu": "9950X",
+      "warning": "R2 lists 1000 W and 600 W. The installation page lists 850 W and 450 W. Confirm with NVIDIA before buying.",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5090-user-guide-r2.pdf",
+      "socket": 16,
+      "model": "",
+      "count": 1,
+      "chip": "5090",
+      "brand": "NVIDIA"
     }
   },
   "psu": {
-    "0199": {
-      "name": "RM750x · CP-9020199-NA",
+    "0210": {
+      "name": "Corsair CV550 · CP-9020210-NA",
+      "watts": 550,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020210-na/cv-series-cv550-550-watt-80-plus-bronze-certified-psu-cp-9020210-na",
+      "model": "CP-9020210-NA",
+      "side": 0
+    },
+    "0236": {
+      "name": "Corsair CV650 · CP-9020236-NA",
+      "watts": 650,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020236-na/cv-series-cv650-650-watt-80-plus-bronze-certified-psu-cp-9020236-na",
+      "model": "CP-9020236-NA",
+      "side": 0
+    },
+    "0237": {
+      "name": "Corsair CV750 · CP-9020237-NA",
       "watts": 750,
-      "family": 4,
-      "url": "https://www.corsair.com/us/en/p/psu/cp-9020199-na/rmx-series-rm750x-750-watt-80-plus-gold-fully-modular-atx-psu-cp-9020199-na"
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020237-na/cv-series-cv750-750-watt-80-plus-bronze-certified-psu-cp-9020237-na",
+      "model": "CP-9020237-NA",
+      "side": 0
     },
-    "0200": {
-      "name": "RM850x · CP-9020200-NA",
-      "watts": 850,
-      "family": 4,
-      "url": "https://www.corsair.com/us/en/p/psu/cp-9020200-na/rmx-series-rm850x-850-watt-80-plus-gold-fully-modular-atx-psu-cp-9020200-na"
+    "0277": {
+      "name": "Corsair CX550 · CP-9020277-NA",
+      "watts": 550,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020277-na/cx-series-cx550-550-watt-80-plus-bronze-atx-power-supply-cp-9020277-na",
+      "model": "CP-9020277-NA",
+      "side": 0
     },
-    "0201": {
-      "name": "RM1000x · CP-9020201-NA",
+    "0324": {
+      "name": "Corsair CX550 · CP-9020324-NA",
+      "watts": 550,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020324-na/cx550-atx-31-low-noise-power-supply-cp-9020324-na",
+      "model": "CP-9020324-NA",
+      "side": 0
+    },
+    "0327": {
+      "name": "Corsair CX550 · CP-9020327-NA",
+      "watts": 550,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020327-na/cx550-atx-31-low-noise-power-supply-white-cp-9020327-na",
+      "model": "CP-9020327-NA",
+      "side": 0
+    },
+    "0278": {
+      "name": "Corsair CX650 · CP-9020278-NA",
+      "watts": 650,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020278-na/cx-series-cx650-650-watt-80-plus-bronze-atx-power-supply-cp-9020278-na",
+      "model": "CP-9020278-NA",
+      "side": 0
+    },
+    "0325": {
+      "name": "Corsair CX650 · CP-9020325-NA",
+      "watts": 650,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020325-na/cx650-atx-31-low-noise-power-supply-cp-9020325-na",
+      "model": "CP-9020325-NA",
+      "side": 0
+    },
+    "0328": {
+      "name": "Corsair CX650 · CP-9020328-NA",
+      "watts": 650,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020328-na/cx650-atx-31-low-noise-power-supply-white-cp-9020328-na",
+      "model": "CP-9020328-NA",
+      "side": 0
+    },
+    "0221": {
+      "name": "Corsair CX650M · CP-9020221-NA",
+      "watts": 650,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020221-na/cx-m-series-cx650m-650-watt-80-plus-bronze-semi-modular-atx-psu-cp-9020221-na",
+      "model": "CP-9020221-NA",
+      "side": 0
+    },
+    "0310": {
+      "name": "Corsair CX650M · CP-9020310-NA",
+      "watts": 650,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020310-na/cx-m-series-cx650m-atx-3-1-cybenetics-bronze-semi-modular-psu-cp-9020310-na",
+      "model": "CP-9020310-NA",
+      "side": 0
+    },
+    "0279": {
+      "name": "Corsair CX750 · CP-9020279-NA",
+      "watts": 750,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020279-na/cx-series-cx750-750-watt-80-plus-bronze-atx-power-supply-cp-9020279-na",
+      "model": "CP-9020279-NA",
+      "side": 0
+    },
+    "0326": {
+      "name": "Corsair CX750 · CP-9020326-NA",
+      "watts": 750,
+      "family": 0,
+      "shift": false,
+      "fixed": true,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020326-na/cx750-atx-31-low-noise-power-supply-cp-9020326-na",
+      "model": "CP-9020326-NA",
+      "side": 0
+    },
+    "0222": {
+      "name": "Corsair CX750M · CP-9020222-NA",
+      "watts": 750,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020222-na/cx-m-series-cx750m-750-watt-80-plus-bronze-semi-modular-atx-psu-cp-9020222-na",
+      "model": "CP-9020222-NA",
+      "side": 0
+    },
+    "0311": {
+      "name": "Corsair CX750M · CP-9020311-NA",
+      "watts": 750,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020311-na/cx-m-series-cx750m-atx-3-1-cybenetics-bronze-semi-modular-psu-cp-9020311-na",
+      "model": "CP-9020311-NA",
+      "side": 0
+    },
+    "0265": {
+      "name": "Corsair HX1000i SHIFT · CP-9020265-NA",
+      "watts": 1000,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020265-na/hx1000i-shift-fully-modular-platinum-atx-power-supply-cp-9020265-na",
+      "model": "CP-9020265-NA",
+      "side": 0
+    },
+    "0315": {
+      "name": "Corsair HX1000i SHIFT · CP-9020315-NA",
+      "watts": 1000,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020315-na/hx1000i-shift-crystal-fully-modular-high-performance-atx-power-supply-cp-9020315-na",
+      "model": "CP-9020315-NA",
+      "side": 0
+    },
+    "0259": {
+      "name": "Corsair HX1000i · CP-9020259-NA",
+      "watts": 1000,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020259-na/hx1000i-fully-modular-ultra-low-noise-platinum-atx-1000-watt-pc-power-supply-cp-9020259-na",
+      "model": "CP-9020259-NA",
+      "side": 0
+    },
+    "0267": {
+      "name": "Corsair HX1200i SHIFT · CP-9020267-NA2",
+      "watts": 1200,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020267-na2/hx1200i-shift-fully-modular-platinum-atx-power-supply-cp-9020267-na2",
+      "model": "CP-9020267-NA2",
+      "side": 0
+    },
+    "0281": {
+      "name": "Corsair HX1200i · CP-9020281-NA",
+      "watts": 1200,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020281-na/hx1200i-fully-modular-ultra-low-noise-platinum-atx-1200-watt-pc-power-supply-cp-9020281-na",
+      "model": "CP-9020281-NA",
+      "side": 0
+    },
+    "0307": {
+      "name": "Corsair HX1200i · CP-9020307-NA",
+      "watts": 1200,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020307-na/hx1200i-fully-modular-ultra-low-noise-platinum-atx-1200-watt-pc-power-supply-cp-9020307-na",
+      "model": "CP-9020307-NA",
+      "side": 0
+    },
+    "0269": {
+      "name": "Corsair HX1500i SHIFT · CP-9020269-NA2",
+      "watts": 1500,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020269-na2/hx1500i-shift-fully-modular-platinum-atx-power-supply-cp-9020269-na2",
+      "model": "CP-9020269-NA2",
+      "side": 0
+    },
+    "0261": {
+      "name": "Corsair HX1500i · CP-9020261-NA",
+      "watts": 1500,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020261-na/hx1500i-fully-modular-ultra-low-noise-platinum-atx-1500-watt-pc-power-supply-cp-9020261-na",
+      "model": "CP-9020261-NA",
+      "side": 0
+    },
+    "0309": {
+      "name": "Corsair HX1500i · CP-9020309-NA",
+      "watts": 1500,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020309-na/hx1500i-fully-modular-ultra-low-noise-platinum-atx-1500-watt-pc-power-supply-cp-9020309-na",
+      "model": "CP-9020309-NA",
+      "side": 0
+    },
+    "0264": {
+      "name": "Corsair RM1000e · CP-9020264-NA",
       "watts": 1000,
       "family": 4,
-      "url": "https://www.corsair.com/us/en/p/psu/cp-9020201-na/rmx-series-rm1000x-1000-watt-80-plus-gold-fully-modular-atx-psu-cp-9020201-na"
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020264-na/rme-series-rm1000e-fully-modular-low-noise-atx-power-supply-cp-9020264-na",
+      "model": "CP-9020264-NA",
+      "side": 0
+    },
+    "0294": {
+      "name": "Corsair RM1000e · CP-9020294-NA",
+      "watts": 1000,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020294-na/rme-series-rm1000e-fully-modular-low-noise-atx-power-supply-white-na-cp-9020294-na",
+      "model": "CP-9020294-NA",
+      "side": 0
+    },
+    "0297": {
+      "name": "Corsair RM1000e · CP-9020297-NA",
+      "watts": 1000,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020297-na/rme-series-rm1000e-fully-modular-low-noise-atx-power-supply-cp-9020297-na",
+      "model": "CP-9020297-NA",
+      "side": 0
+    },
+    "0337": {
+      "name": "Corsair RM1000e · CP-9020337-NA",
+      "watts": 1000,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020337-na/rm1000e-atx-3.1-low-noise-atx-power-supply-with-thermalprotect-12v-2x6-cable-cp-9020337-na",
+      "model": "CP-9020337-NA",
+      "side": 0
+    },
+    "0339": {
+      "name": "Corsair RM1000e · CP-9020339-NA",
+      "watts": 1000,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020339-na/rm1000e-atx-3.1-low-noise-atx-power-supply-with-thermalprotect-12v-2x6-cable-white-cp-9020339-na",
+      "model": "CP-9020339-NA",
+      "side": 0
+    },
+    "0253": {
+      "name": "Corsair RM1000x SHIFT · CP-9020253-NA",
+      "watts": 1000,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020253-na/rm1000x-shift-80-plus-gold-fully-modular-atx-power-supply-cp-9020253-na",
+      "model": "CP-9020253-NA",
+      "side": 30
+    },
+    "0275": {
+      "name": "Corsair RM1000x SHIFT · CP-9020275-NA",
+      "watts": 1000,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020275-na/rm1000x-shift-80-plus-gold-fully-modular-atx-power-supply-white-na-cp-9020275-na",
+      "model": "CP-9020275-NA",
+      "side": 30
+    },
+    "0300": {
+      "name": "Corsair RM1000x SHIFT · CP-9020300-NA",
+      "watts": 1000,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020300-na/rm1000x-shift-fully-modular-atx-power-supply-cp-9020300-na",
+      "model": "CP-9020300-NA",
+      "side": 0
+    },
+    "0201": {
+      "name": "Corsair RM1000x · CP-9020201-NA",
+      "watts": 1000,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020201-na/rmx-series-rm1000x-1000-watt-80-plus-gold-fully-modular-atx-psu-cp-9020201-na",
+      "model": "CP-9020201-NA",
+      "side": 0
+    },
+    "0271": {
+      "name": "Corsair RM1000x · CP-9020271-NA",
+      "watts": 1000,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020271-na/rmx-series-rm1000x-fully-modular-power-supply-cp-9020271-na",
+      "model": "CP-9020271-NA",
+      "side": 0
+    },
+    "0258": {
+      "name": "Corsair RM1200e · CP-9020258-NA",
+      "watts": 1200,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020258-na/rme-series-rm1200e-fully-modular-low-noise-atx-power-supply-cp-9020258-na",
+      "model": "CP-9020258-NA",
+      "side": 0
+    },
+    "0316": {
+      "name": "Corsair RM1200e · CP-9020316-NA",
+      "watts": 1200,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020316-na/rme-series-rm1200e-fully-modular-low-noise-atx-power-supply-cp-9020316-na",
+      "model": "CP-9020316-NA",
+      "side": 0
+    },
+    "0254": {
+      "name": "Corsair RM1200x SHIFT · CP-9020254-NA",
+      "watts": 1200,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020254-na/rm1200x-shift-80-plus-gold-fully-modular-atx-power-supply-cp-9020254-na",
+      "model": "CP-9020254-NA",
+      "side": 30
+    },
+    "0276": {
+      "name": "Corsair RM1200x SHIFT · CP-9020276-NA",
+      "watts": 1200,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020276-na/rm1200x-shift-80-plus-gold-fully-modular-atx-power-supply-white-na-cp-9020276-na",
+      "model": "CP-9020276-NA",
+      "side": 30
+    },
+    "0280": {
+      "name": "Corsair RM650 · CP-9020280-NA",
+      "watts": 650,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020280-na/rm-series-rm650-650-watt-80-plus-gold-fully-modular-atx-power-supply-cp-9020280-na",
+      "model": "CP-9020280-NA",
+      "side": 0
+    },
+    "0302": {
+      "name": "Corsair RM650e · CP-9020302-NA",
+      "watts": 650,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020302-na/rme-series-rm650e-fully-modular-low-noise-atx-power-supply-cp-9020302-na",
+      "model": "CP-9020302-NA",
+      "side": 0
+    },
+    "0262": {
+      "name": "Corsair RM750e · CP-9020262-NA",
+      "watts": 750,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020262-na/rme-series-rm750e-fully-modular-low-noise-atx-power-supply-cp-9020262-na",
+      "model": "CP-9020262-NA",
+      "side": 0
+    },
+    "0292": {
+      "name": "Corsair RM750e · CP-9020292-NA",
+      "watts": 750,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020292-na/rme-series-rm750e-fully-modular-low-noise-atx-power-supply-white-na-cp-9020292-na",
+      "model": "CP-9020292-NA",
+      "side": 0
+    },
+    "0295": {
+      "name": "Corsair RM750e · CP-9020295-NA",
+      "watts": 750,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020295-na/rme-series-rm750e-fully-modular-low-noise-atx-power-supply-cp-9020295-na",
+      "model": "CP-9020295-NA",
+      "side": 0
+    },
+    "0251": {
+      "name": "Corsair RM750x SHIFT · CP-9020251-NA",
+      "watts": 750,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020251-na/rm750x-shift-80-plus-gold-fully-modular-atx-power-supply-cp-9020251-na",
+      "model": "CP-9020251-NA",
+      "side": 30
+    },
+    "0273": {
+      "name": "Corsair RM750x SHIFT · CP-9020273-NA",
+      "watts": 750,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020273-na/rm750x-shift-80-plus-gold-fully-modular-atx-power-supply-white-na-cp-9020273-na",
+      "model": "CP-9020273-NA",
+      "side": 30
+    },
+    "0199": {
+      "name": "Corsair RM750x · CP-9020199-NA",
+      "watts": 750,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020199-na/rmx-series-rm750x-750-watt-80-plus-gold-fully-modular-atx-psu-cp-9020199-na",
+      "model": "CP-9020199-NA",
+      "side": 0
+    },
+    "0285": {
+      "name": "Corsair RM750x · CP-9020285-NA",
+      "watts": 750,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020285-na/rmx-series-rm750x-fully-modular-power-supply-cp-9020285-na",
+      "model": "CP-9020285-NA",
+      "side": 0
+    },
+    "0232": {
+      "name": "Corsair RM850 · CP-9020232-NA",
+      "watts": 850,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020232-na/rm-white-series-rm850-850-watt-80-plus-gold-fully-modular-atx-psu-cp-9020232-na",
+      "model": "CP-9020232-NA",
+      "side": 0
+    },
+    "0296": {
+      "name": "Corsair RM850e · CP-9020296-NA",
+      "watts": 850,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020296-na/rme-series-rm850e-fully-modular-low-noise-atx-power-supply-cp-9020296-na",
+      "model": "CP-9020296-NA",
+      "side": 0
+    },
+    "0336": {
+      "name": "Corsair RM850e · CP-9020336-NA",
+      "watts": 850,
+      "family": 0,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020336-na/rm850e-atx-3.1-low-noise-atx-power-supply-with-thermalprotect-12v-2x6-cable-cp-9020336-na",
+      "model": "CP-9020336-NA",
+      "side": 0
+    },
+    "0338": {
+      "name": "Corsair RM850e · CP-9020338-NA",
+      "watts": 850,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020338-na/rm850e-atx-3.1-low-noise-atx-power-supply-with-thermalprotect-12v-2x6-cable-white-cp-9020338-na",
+      "model": "CP-9020338-NA",
+      "side": 0
     },
     "0252": {
-      "name": "RM850x SHIFT · CP-9020252-NA",
+      "name": "Corsair RM850x SHIFT · CP-9020252-NA",
       "watts": 850,
       "family": 5,
-      "url": "https://www.corsair.com/us/en/p/psu/cp-9020252-na/rm850x-shift-850-watt-80-plus-gold-fully-modular-atx-psu-cp-9020252-na"
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020252-na/rm850x-shift-80-plus-gold-fully-modular-atx-power-supply-cp-9020252-na",
+      "model": "CP-9020252-NA",
+      "side": 30
+    },
+    "0274": {
+      "name": "Corsair RM850x SHIFT · CP-9020274-NA",
+      "watts": 850,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020274-na/rm850x-shift-80-plus-gold-fully-modular-atx-power-supply-white-na-cp-9020274-na",
+      "model": "CP-9020274-NA",
+      "side": 30
+    },
+    "0299": {
+      "name": "Corsair RM850x SHIFT · CP-9020299-NA",
+      "watts": 850,
+      "family": 5,
+      "shift": true,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020299-na/rm850x-shift-fully-modular-atx-power-supply-cp-9020299-na",
+      "model": "CP-9020299-NA",
+      "side": 0
+    },
+    "0200": {
+      "name": "Corsair RM850x · CP-9020200-NA",
+      "watts": 850,
+      "family": 4,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020200-na/rmx-series-rm850x-850-watt-80-plus-gold-fully-modular-atx-psu-cp-9020200-na",
+      "shift": false,
+      "fixed": false,
+      "model": "CP-9020200-NA",
+      "side": 0
+    },
+    "0270": {
+      "name": "Corsair RM850x · CP-9020270-NA",
+      "watts": 850,
+      "family": 4,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020270-na/rmx-series-rm850x-fully-modular-power-supply-cp-9020270-na",
+      "model": "CP-9020270-NA",
+      "side": 0
+    },
+    "0257": {
+      "name": "Corsair SF1000 · CP-9020257-NA",
+      "watts": 1000,
+      "family": 5,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020257-na/sf-series-sf1000-fully-modular-80-plus-platinum-sfx-power-supply-cp-9020257-na",
+      "model": "CP-9020257-NA",
+      "side": 0
+    },
+    "0284": {
+      "name": "Corsair SF750 · CP-9020284-NA",
+      "watts": 750,
+      "family": 5,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020284-na/sf-series-sf750-fully-modular-80-plus-platinum-sfx-power-supply-cp-9020284-na",
+      "model": "CP-9020284-NA",
+      "side": 0
+    },
+    "0256": {
+      "name": "Corsair SF850 · CP-9020256-NA",
+      "watts": 850,
+      "family": 5,
+      "shift": false,
+      "fixed": false,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020256-na/sf-series-sf850-fully-modular-80-plus-platinum-sfx-power-supply-cp-9020256-na",
+      "model": "CP-9020256-NA",
+      "side": 0
+    },
+    "vertex-gx1000": {
+      "name": "Seasonic VERTEX GX 1000 W · ATX 3.1 (original)",
+      "model": "",
+      "family": 6,
+      "watts": 1000,
+      "url": "https://seasonic.com/vertex-gx/",
+      "shift": false,
+      "fixed": false,
+      "side": 0
+    },
+    "vertex-gx1200": {
+      "name": "Seasonic VERTEX GX 1200 W · ATX 3.1 (original)",
+      "model": "",
+      "family": 6,
+      "watts": 1200,
+      "url": "https://seasonic.com/vertex-gx/",
+      "shift": false,
+      "fixed": false,
+      "side": 0
+    },
+    "vertex-gx750": {
+      "name": "Seasonic VERTEX GX 750 W · ATX 3.1 (original)",
+      "model": "",
+      "family": 6,
+      "watts": 750,
+      "url": "https://seasonic.com/vertex-gx/",
+      "shift": false,
+      "fixed": false,
+      "side": 0
+    },
+    "vertex-gx850": {
+      "name": "Seasonic VERTEX GX 850 W · ATX 3.1 (original)",
+      "model": "",
+      "family": 6,
+      "watts": 850,
+      "url": "https://seasonic.com/vertex-gx/",
+      "shift": false,
+      "fixed": false,
+      "side": 0
+    },
+    "vertex-px1000": {
+      "name": "Seasonic VERTEX PX 1000 W · ATX 3.1 (original)",
+      "model": "",
+      "family": 6,
+      "watts": 1000,
+      "url": "https://seasonic.com/vertex-px/",
+      "shift": false,
+      "fixed": false,
+      "side": 0
+    },
+    "vertex-px1200": {
+      "name": "Seasonic VERTEX PX 1200 W · ATX 3.1 (original)",
+      "model": "",
+      "family": 6,
+      "watts": 1200,
+      "url": "https://seasonic.com/vertex-px/",
+      "shift": false,
+      "fixed": false,
+      "side": 0
+    },
+    "vertex-px750": {
+      "name": "Seasonic VERTEX PX 750 W · ATX 3.1 (original)",
+      "model": "",
+      "family": 6,
+      "watts": 750,
+      "url": "https://seasonic.com/vertex-px/",
+      "shift": false,
+      "fixed": false,
+      "side": 0
+    },
+    "vertex-px850": {
+      "name": "Seasonic VERTEX PX 850 W · ATX 3.1 (original)",
+      "model": "",
+      "family": 6,
+      "watts": 850,
+      "url": "https://seasonic.com/vertex-px/",
+      "shift": false,
+      "fixed": false,
+      "side": 0
     }
   },
   "cable": {
@@ -108,13 +2079,226 @@
       "name": "Corsair CP-8920284 · Type 4",
       "family": 4,
       "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": true,
       "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920284/600w-pcie-5-0-12v-2x6-type-4-psu-power-cable-cp-8920284"
+    },
+    "0286": {
+      "name": "Corsair CP-8920286 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920286/600w-pcie-gen-5-12v-2x6-type-5-psu-power-cable-cp-8920286"
+    },
+    "0323": {
+      "name": "Corsair CP-8920323 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920323/premium-individually-sleeved-12-4pin-pcie-gen-5-12v-2x6-600w-cable-type-5-gen-5-black"
+    },
+    "0324": {
+      "name": "Corsair CP-8920324 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920324/premium-individually-sleeved-12-4pin-pcie-gen-5-12v-2x6-600w-cable-type-5-gen-5-white"
+    },
+    "0325": {
+      "name": "Corsair CP-8920325 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920325/premium-individually-sleeved-12-4pin-pcie-gen-5-12vhpwr-600w-cable-type-5-gen-5-white-black"
+    },
+    "0326": {
+      "name": "Corsair CP-8920326 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920326/premium-individually-sleeved-12-4pin-pcie-gen-5-12v-2x6-600w-cable-type-5-gen-5-red-black"
+    },
+    "0331": {
+      "name": "Corsair CP-8920331 · Type 4",
+      "family": 4,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920331/premium-individually-sleeved-12-4pin-pcie-gen-5-12v-2x6-600w-cable-type-4-black-cp-8920331"
+    },
+    "0333": {
+      "name": "Corsair CP-8920333 · Type 4",
+      "family": 4,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920333/premium-individually-sleeved-12-4pin-pcie-gen-5-12v-2x6-600w-cable-type-4-white-black-cp-8920333"
+    },
+    "0334": {
+      "name": "Corsair CP-8920334 · Type 4",
+      "family": 4,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920334/premium-individually-sleeved-12-4pin-pcie-gen-5-12v-2x6-600w-cable-type-4-red-black-cp-8920334"
+    },
+    "0347": {
+      "name": "Corsair CP-8920347 · Type 4 90° Style A",
+      "family": 4,
+      "watts": 0,
+      "angled": true,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920347/corsair-type-4-psu-90-12v-2x6-style-a-cable-cp-8920347"
+    },
+    "0348": {
+      "name": "Corsair CP-8920348 · Type 4 90° Style B",
+      "family": 4,
+      "watts": 0,
+      "angled": true,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920348/corsair-type-4-psu-90-12v-2x6-style-b-cable-cp-8920348"
+    },
+    "0349": {
+      "name": "Corsair CP-8920349 · Type 5 90° Style A",
+      "family": 5,
+      "watts": 0,
+      "angled": true,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920349/corsair-type-5-psu-90-12v-2x6-style-a-cable-cp-8920349"
+    },
+    "0350": {
+      "name": "Corsair CP-8920350 · Type 5 90° Style B",
+      "family": 5,
+      "watts": 0,
+      "angled": true,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920350/corsair-type-5-psu-90-12v-2x6-style-b-cable-cp-8920350"
+    },
+    "0363": {
+      "name": "Corsair CP-8920363 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920363/cable-type-5-pcie-power-connector-2x8-pin-to-12v-2x6-600w-16awg-400mm-individually-sleeved-black-color-cp-8920363"
+    },
+    "0423": {
+      "name": "Corsair CP-8920423 · Type 4",
+      "family": 4,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920423/elite-premium-individually-sleeved-2x-8-pin-to-pcie-12v-2x6-600w-cable-type-4-black-cp-8920423"
+    },
+    "0424": {
+      "name": "Corsair CP-8920424 · Type 4",
+      "family": 4,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920424/elite-premium-individually-sleeved-2x-8-pin-to-pcie-12v-2x6-600w-cable-type-4-white-cp-8920424"
+    },
+    "0425": {
+      "name": "Corsair CP-8920425 · Type 4",
+      "family": 4,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920425/elite-premium-individually-sleeved-2x-8-pin-to-pcie-12v-2x6-600w-cable-type-4-black-white-cp-8920425"
     },
     "0427": {
       "name": "Corsair CP-8920427 · Type 5",
       "family": 5,
       "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": true,
       "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920427/elite-premium-individually-sleeved-2x-8-pin-to-pcie-12v-2x6-600w-cable-type-5-black-cp-8920427"
+    },
+    "0428": {
+      "name": "Corsair CP-8920428 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920428/elite-premium-individually-sleeved-2x-8-pin-to-pcie-12v-2x6-600w-cable-type-5-white-cp-8920428"
+    },
+    "0429": {
+      "name": "Corsair CP-8920429 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "angled": false,
+      "native": false,
+      "direct": true,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920429/elite-premium-individually-sleeved-2x-8-pin-to-pcie-12v-2x6-600w-cable-type-5-black-white-cp-8920429"
+    },
+    "0431": {
+      "name": "Corsair CP-8920431 · Native 16-pin",
+      "family": 0,
+      "watts": 600,
+      "angled": false,
+      "native": true,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920431/elite-premium-individually-sleeved-pcie-12v-2x6-to-pcie-12v-2x6-600w-cable-black-cp-8920431"
+    },
+    "0432": {
+      "name": "Corsair CP-8920432 · Native 16-pin",
+      "family": 0,
+      "watts": 600,
+      "angled": false,
+      "native": true,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920432/elite-premium-individually-sleeved-pcie-12v-2x6-to-pcie-12v-2x6-600w-cable-white-cp-8920432"
+    },
+    "0433": {
+      "name": "Corsair CP-8920433 · Native 16-pin",
+      "family": 0,
+      "watts": 600,
+      "angled": false,
+      "native": true,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920433/elite-premium-individually-sleeved-pcie-12v-2x6-to-pcie-12v-2x6-600w-cable-black-white-cp-8920433"
+    },
+    "0472": {
+      "name": "Corsair CP-8920472 · ThermalProtect",
+      "family": 0,
+      "watts": 600,
+      "angled": false,
+      "native": true,
+      "direct": false,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920472/corsair-thermalprotect-pcie-5-1-600w-12v-2x6-cable-cp-8920472"
+    },
+    "sea90": {
+      "name": "Seasonic 12V-2x6 90° · dual 8-pin PSU end",
+      "family": 6,
+      "watts": 600,
+      "angled": true,
+      "direct": true,
+      "native": false,
+      "url": "https://seasonic.com/12v-2x6-cable-90-degrees/"
     }
   },
   "extra": {
@@ -130,5 +2314,349 @@
     }
   },
   "family": "https://help.corsair.com/hc/en-us/articles/12841197122829-Type-5-Cables-Are-they-backwards-compatible",
-  "shift": "https://ir.corsair.com/node/9421/pdf"
+  "shift": "https://ir.corsair.com/node/9421/pdf",
+  "cases": {
+    "core-1000": {
+      "name": "Fractal Core 1000 USB 3.0",
+      "url": "https://www.fractal-design.com/products/cases/core-series/core-1000/core-1000-usb-3-0/",
+      "model": "FD-CA-CORE-1000-USB3-BL",
+      "length": 350,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "core-1100": {
+      "name": "Fractal Core 1100",
+      "url": "https://www.fractal-design.com/products/cases/core-series/core-1100/core-1100/",
+      "model": "FD-CA-CORE-1100-BL",
+      "length": 350,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "define-7": {
+      "name": "Fractal Define 7 Black",
+      "url": "https://www.fractal-design.com/products/cases/define-series/define-7/black/",
+      "model": "FD-C-DEF7A-01",
+      "length": 470,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "define-7-compact": {
+      "name": "Fractal Define 7 Compact Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/define-series/define-7-compact/define-7-compact-black-solid/",
+      "model": "FD-C-DEF7C-01",
+      "length": 341,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "define-7-mini": {
+      "name": "Fractal Define 7 Mini Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/define-series/define-7-mini/define-7-mini-black-solid/",
+      "model": "FD-C-DEF7M-01",
+      "length": 331,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "define-7-xl": {
+      "name": "Fractal Define 7 XL Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/define-series/define-7-xl/define-7-xl-black-solid/",
+      "model": "FD-C-DEF7X-01",
+      "length": 530,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "define-one": {
+      "name": "Fractal Define One Light Solid",
+      "url": "https://www.fractal-design.com/products/cases/define-series/define-one/define-one-light-solid/",
+      "model": "FD-C-DEFOA-04",
+      "length": 368,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "define-r5": {
+      "name": "Fractal Define R5 Black",
+      "url": "https://www.fractal-design.com/products/cases/define-series/define-r5/define-r5-black/",
+      "model": "FD-CA-DEF-R5-BK",
+      "length": 440,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "epoch": {
+      "name": "Fractal Epoch Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/epoch-series/epoch/epoch-black-solid/",
+      "model": "FD-C-EPO1A-01",
+      "length": 372,
+      "front": 345,
+      "note": "",
+      "guide": ""
+    },
+    "epoch-xl": {
+      "name": "Fractal Epoch XL Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/epoch-series/epoch-xl/epoch-xl-black-solid/",
+      "model": "FD-C-EPO1X-01",
+      "length": 425,
+      "front": 395,
+      "note": "",
+      "guide": ""
+    },
+    "era-2": {
+      "name": "Fractal Era 2 Charcoal Gray",
+      "url": "https://www.fractal-design.com/products/cases/era-series/era-2/era-2-charcoal-gray/",
+      "model": "FD-C-ERA2N-02",
+      "length": 326,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "focus-2": {
+      "name": "Fractal Focus 2 Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/focus-series/focus-2/focus-2-black-solid/",
+      "model": "FD-C-FOC2A-07",
+      "length": 405,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "focus-g": {
+      "name": "Fractal Focus G Black - Window",
+      "url": "https://www.fractal-design.com/products/cases/focus-series/focus-g/focus-g-black-window/",
+      "model": "FD-CA-FOCUS-BK-W",
+      "length": 380,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "meshify-2": {
+      "name": "Fractal Meshify 2 Black",
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-2/meshify-2-black/",
+      "model": "FD-C-MES2A-01",
+      "length": 470,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "meshify-2-compact": {
+      "name": "Fractal Meshify 2 Compact Black - Dark TG",
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-2-compact/meshify-2-compact-black-dark-tg/",
+      "model": "FD-C-MES2C-02",
+      "length": 341,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "meshify-2-nano": {
+      "name": "Fractal Meshify 2 Nano White TG Clear Tint",
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-2-nano/meshify-2-nano-white-tg-clear-tint/",
+      "model": "FD-C-MES2N-02",
+      "length": 331,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "meshify-2-xl": {
+      "name": "Fractal Meshify 2 XL Black - Light TG",
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-2-xl/meshify-2-xl-black-light-tg/",
+      "model": "FD-C-MES2X-02",
+      "length": 530,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "meshify-3": {
+      "name": "Fractal Meshify 3 Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-3/meshify-3-black-solid/",
+      "model": "FD-C-MES3A-01",
+      "length": 349,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "meshify-3-xl": {
+      "name": "Fractal Meshify 3 XL Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-3-xl/meshify-3-xl-black-solid/",
+      "model": "FD-C-MES3X-01",
+      "length": 512,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "meshify-c": {
+      "name": "Fractal Meshify C",
+      "url": "https://www.fractal-design.com/products/cases/meshify-series/meshify-c/meshify-c/",
+      "model": "FD-CA-MESH-C-BKO",
+      "length": 315,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "mood": {
+      "name": "Fractal Mood Light Gray",
+      "url": "https://www.fractal-design.com/products/cases/mood-series/mood/mood-light-gray/",
+      "model": "FD-C-MOD1N-01",
+      "length": 325,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "node-304": {
+      "name": "Fractal Node 304 Black",
+      "url": "https://www.fractal-design.com/products/cases/node-series/node-304/node-304-black/",
+      "model": "FD-CA-NODE-304-BL",
+      "length": 310,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "node-804": {
+      "name": "Fractal Node 804",
+      "url": "https://www.fractal-design.com/products/cases/node-series/node-804/node-804/",
+      "model": "FD-CA-NODE-804-BL-W",
+      "length": 320,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "north": {
+      "name": "Fractal North Charcoal Black",
+      "url": "https://www.fractal-design.com/products/cases/north-series/north/north-charcoal-black/",
+      "model": "FD-C-NOR1C-01",
+      "length": 355,
+      "front": 0,
+      "note": "Subtract front radiator thickness from 355 mm.",
+      "guide": "https://support.fractal-design.com/support/solutions/articles/4000189454-north-gpu-compatibility"
+    },
+    "north-xl": {
+      "name": "Fractal North XL Charcoal Black Mesh",
+      "url": "https://www.fractal-design.com/products/cases/north-series/north-xl/north-xl-charcoal-black-mesh/",
+      "model": "FD-C-NOR1X-01",
+      "length": 413,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "north-xl-momentum-edition": {
+      "name": "Fractal North XL Momentum Edition",
+      "url": "https://www.fractal-design.com/products/cases/north-series/north-xl-momentum-edition/north-xl-momentum-edition/",
+      "model": "FD-C-NOR1X-07",
+      "length": 413,
+      "front": 380,
+      "note": "",
+      "guide": ""
+    },
+    "pop-2-air": {
+      "name": "Fractal Pop 2 Air Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/pop-series/pop-2-air/pop-2-air-black-solid/",
+      "model": "FD-C-POA2A-01",
+      "length": 416,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "pop-2-vision": {
+      "name": "Fractal Pop 2 Vision Black",
+      "url": "https://www.fractal-design.com/products/cases/pop-series/pop-2-vision/pop-2-vision-black/",
+      "model": "FD-C-POV2A-01",
+      "length": 412,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "pop-air": {
+      "name": "Fractal Pop Air Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/pop-series/pop-air/pop-air-black-solid/",
+      "model": "FD-C-POA1A-01",
+      "length": 405,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "pop-mini-air": {
+      "name": "Fractal Pop Mini Air RGB Black TG Clear Tint",
+      "url": "https://www.fractal-design.com/products/cases/pop-series/pop-mini-air/pop-mini-air-rgb-black-tg-clear-tint/",
+      "model": "FD-C-POR1M-06",
+      "length": 365,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "pop-mini-silent": {
+      "name": "Fractal Pop Mini Silent Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/pop-series/pop-mini-silent/pop-mini-silent-black-solid/",
+      "model": "FD-C-POS1M-01",
+      "length": 340,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "pop-silent": {
+      "name": "Fractal Pop Silent Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/pop-series/pop-silent/pop-silent-black-solid/",
+      "model": "FD-C-POS1A-01",
+      "length": 380,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "pop-xl-air": {
+      "name": "Fractal Pop XL Air RGB White TG Clear Tint",
+      "url": "https://www.fractal-design.com/products/cases/pop-series/pop-xl-air/pop-xl-air-rgb-white-tg-clear-tint/",
+      "model": "FD-C-POR1X-01",
+      "length": 455,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "pop-xl-silent": {
+      "name": "Fractal Pop XL Silent Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/pop-series/pop-xl-silent/pop-xl-silent-black-solid/",
+      "model": "FD-C-POS1X-01",
+      "length": 430,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "ridge": {
+      "name": "Fractal Ridge PCIe 4.0 White",
+      "url": "https://www.fractal-design.com/products/cases/ridge-series/ridge/ridge-pcie-4-0-white/",
+      "model": "FD-C-RID1N-12",
+      "length": 335,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "summit": {
+      "name": "Fractal Summit Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/summit-series/summit/summit-black-solid/",
+      "model": "FD-C-SUM1A-03",
+      "length": 425,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "torrent-2": {
+      "name": "Fractal Torrent 2 Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/torrent-series/torrent-2/torrent-2-black-solid/",
+      "model": "FD-C-TOR2A-01",
+      "length": 378,
+      "front": 0,
+      "note": "",
+      "guide": ""
+    },
+    "torrent": {
+      "name": "Fractal Torrent Black Solid",
+      "url": "https://www.fractal-design.com/products/cases/torrent-series/torrent/torrent-black-solid/",
+      "model": "FD-C-TOR1A-05",
+      "length": 461,
+      "front": 0,
+      "note": "Front bracket example: 423 mm before radiator thickness. Measure your layout.",
+      "guide": "https://support.fractal-design.com/support/solutions/articles/4000175346-torrent-max-gpu-length"
+    }
+  }
 }
