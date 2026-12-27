@@ -3,7 +3,9 @@
 mod catalog;
 mod config;
 mod engine;
+#[cfg(windows)] mod events;
 mod frames;
+mod recap;
 mod impact;
 mod games;
 mod license;
@@ -111,6 +113,9 @@ fn run_window(hidden: bool) {
     // Checked offline from the signed file before the watcher starts, so the first game
     // already gets the right tweaks.
     cfg.pro = licenses.state().is_pro() || license::dev_pro();
+    let first=!cfg.activation_seen&&cfg.usage_events;
+    cfg.startup_event();
+    if first {let _=store.save("config.json",&cfg);}
     let config = Arc::new(Mutex::new(cfg));
     let shared = Arc::new(Mutex::new(watcher::Shared::default()));
     let engine = engine::Engine::new(catalog.clone(), pf.clone(), store.clone());
@@ -204,6 +209,7 @@ fn run_window(hidden: bool) {
     let handle = watcher_thread.lock().unwrap().take();
     if let Some(h) = handle {
         let _ = h.join();
+        #[cfg(windows)] crate::events::flush();
     }
 }
 

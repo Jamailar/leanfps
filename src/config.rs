@@ -15,6 +15,7 @@ pub struct Config {
     pub cool:bool,
     pub cloud_mbps: u32,
     pub usage_events: bool,
+    pub activation_seen:bool,
     pub report_notifications: bool,
     pub preset: String,
     /// Tweaks the user switched away from the preset.
@@ -57,7 +58,7 @@ impl Default for Config {
             adaptive:false,
             cool:false,
             cloud_mbps: 0,
-            usage_events: false,
+            usage_events: false,activation_seen:false,
             report_notifications: false,
             preset: "recommended".into(),
             overrides: BTreeMap::new(),
@@ -179,16 +180,15 @@ impl Config {
         if !self.usage_events {
             return;
         }
-        static RUN: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-        let Ok(now) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) else { return };
-        let sid = RUN.get_or_init(|| format!("desktop-{}", now.as_nanos()));
-        let body = serde_json::json!({"sid": sid, "events": [{
-            "type":"event", "name": name, "path":"/desktop/", "t":now.as_millis()
-        }]}).to_string();
-        let _ = std::thread::Builder::new().spawn(move || {
-            let _ = crate::platform::win::https_post_json(
-                &format!("{}/analytics/collect", crate::license::API_BASE), &body);
-        });
+        crate::events::send(name);
+    }
+    pub fn startup_event(&mut self){
+        if !self.usage_events{return}
+        self.event("build-0.5.1");
+        if !self.activation_seen{
+            self.activation_seen=true;
+            self.event("first-opt-in-open");
+        }
     }
 
     #[cfg(not(windows))]

@@ -385,22 +385,28 @@ mod capture {
                 let mut f = [EVENT_FILTER_DESCRIPTOR { Ptr: data.as_ptr() as u64, Size: data.len() as u32, Type: EVENT_FILTER_TYPE_EVENT_ID }];
                 enable(handle, &DXGKRNL, TRACE_LEVEL_INFORMATION as u8, DXGK_KEYWORDS, &mut f);
             }
+            let (ready,rx)=std::sync::mpsc::sync_channel(1);
             let thread = std::thread::Builder::new()
                 .name("frames".into())
-                .spawn(|| unsafe {
+                .spawn(move || unsafe {
                     let mut name: Vec<u16> = SESSION.encode_utf16().chain([0]).collect();
                     let mut log = EVENT_TRACE_LOGFILEW { LoggerName: PWSTR(name.as_mut_ptr()), ..Default::default() };
-                    log.Anonymous1.ProcessTraceMode = PROCESS_TRACE_MODE_REAL_TIME | PROCESS_TRACE_MODE_EVENT_RECORD;
+                    log.Anonymous1.ProcessTraceMode = PROCESS_TRACE_MODE_REAL_TIME | PROCESS_TRACE_MODE_EVENT_RECORD | PROCESS_TRACE_MODE_RAW_TIMESTAMP;
                     log.Anonymous2.EventRecordCallback = Some(on_event);
                     let h = OpenTraceW(&mut log);
                     if h.Value == u64::MAX {
                         return;
                     }
+                    if ready.send(()).is_err(){let _=CloseTrace(h);return;}
                     // Blocks until the session is stopped.
                     let _ = ProcessTrace(&[h], None, None);
                     let _ = CloseTrace(h);
                 })
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| {stop_session();e.to_string()})?;
+            if rx.recv_timeout(std::time::Duration::from_secs(2)).is_err(){
+                stop_session(); let _=thread.join(); STATE.lock().unwrap().take();
+                return Err("Could not open frame event stream".into());
+            }
             Ok(PresentCapture { thread: Some(thread) })
         }
 

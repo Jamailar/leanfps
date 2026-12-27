@@ -697,7 +697,8 @@ impl App {
         let mut enabled = self.config.lock().unwrap().usage_events;
         if check(ui, &mut enabled, "Share app open, trial, report and upgrade events").clicked() {
             self.config.lock().unwrap().usage_events = enabled;
-            if enabled {self.track("usage-enabled");}
+            #[cfg(windows)] crate::events::disable(!enabled);
+            if enabled {self.track("usage-enabled");self.config.lock().unwrap().startup_event();}
             self.save_config();
         }
         ui.small("Optional · No game names, hardware or FPS. Change in Settings.");
@@ -796,15 +797,17 @@ impl App {
                     });
                 });
                 let last = self.shared.lock().unwrap().last_game.clone();
-                if last.is_none() {
-                    let missed = self.shared.lock().unwrap().missing_trial;
-                    if let Some(n) = missed {
-                        ui.label(format!("Trial {n}/3 preserved · Too few frames to compare."));
-                    }
-                }
+                let snap=self.shared.lock().unwrap().recap.clone();
+                if let Some(x)=&snap{reports::recap(ui,x);}
                 if let Some(last) = last {
                     if ghost_button(ui,"View performance report").clicked(){self.track("report-open");self.reports.selected=Some(last.record.started);self.reports.filter.clear();self.reports.tab=1;}
                     let r = &last.record;
+                    ui.strong(format!("{} active changes · {} background actions · {} memory trims",r.optimizations,r.quieted,r.purges));
+                    let av=r.summary.average();
+                    if let Some(m)=av.available_mb{ui.label(format!("Average available RAM {m:.0} MB"));}
+                    if let Some(ping)=r.link.avg(){ui.label(format!("Reference probe {ping:.1} ms · {} missed of {}",r.link.missed,r.link.attempts));}
+                    let (headline,tip)=r.summary.advice(r.avg_fps,r.low1_fps,self.reports.target as f64);
+                    ui.strong(headline);ui.small(tip);
                     ui.add_space(10.0);
                     ui.horizontal(|ui| {
                         ui.label(overline("Last game", p.faint));

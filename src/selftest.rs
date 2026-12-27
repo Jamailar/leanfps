@@ -172,17 +172,17 @@ pub fn run() -> i32 {
     }
     out!(log, "memory: {:?} MB", pf.memory_info());
 
-    out!(log, "\n== frame counter (300 presents from a Direct3D 11 WARP window)");
+    out!(log, "\n== frame counter (720 presents from a Direct3D 11 WARP window)");
     #[cfg(windows)]
     {
         use crate::frames::Sources;
         // DirectX events, then kernel events alone: the path Vulkan and OpenGL games are counted by.
         for (label, sources) in [("DXGI events", Sources { runtime: true, kernel: false }), ("kernel events", Sources { runtime: false, kernel: true }), ("both", Sources::default())] {
             match present_test(sources) {
-                Ok((frames, avg)) if (250..=310).contains(&frames) => out!(log, "OK   {label}: counted {frames} frame times, {avg:.0} FPS average"),
+                Ok((frames, avg)) if (600..=730).contains(&frames) => out!(log, "OK   {label}: counted {frames} frame times, {avg:.0} FPS average"),
                 Ok((frames, avg)) => {
                     failures += 1;
-                    out!(log, "FAIL {label}: counted {frames} frame times ({avg:.0} FPS), expected about 299");
+                    out!(log, "FAIL {label}: counted {frames} frame times ({avg:.0} FPS), expected about 719");
                 }
                 Err(e) => {
                     failures += 1;
@@ -250,7 +250,7 @@ pub fn run() -> i32 {
     }
 }
 
-/// Present 300 frames from this process and count them with the ETW frame counter.
+/// Present 720 frames from this process and count them with the ETW frame counter.
 #[cfg(windows)]
 fn present_test(sources: crate::frames::Sources) -> Result<(u64, f64), String> {
     use ::windows::core::{w, HSTRING};
@@ -292,7 +292,7 @@ fn present_test(sources: crate::frames::Sources) -> Result<(u64, f64), String> {
         let sc = sc.ok_or("no swap chain")?;
         // Give the ETW session a moment to start delivering events.
         std::thread::sleep(std::time::Duration::from_millis(1500));
-        for _ in 0..300 {
+        for _ in 0..720 {
             let _ = sc.Present(0, DXGI_PRESENT(0));
             std::thread::sleep(std::time::Duration::from_millis(4));
         }

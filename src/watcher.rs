@@ -65,7 +65,7 @@ pub struct Shared {
     pub history: Vec<crate::frames::Record>,
     pub reconcile: bool,
     pub restore_result: Option<Vec<String>>,
-    pub missing_trial: Option<u32>,
+    pub recap: Option<crate::recap::Recap>,
     /// Problems the user should see (e.g. leftovers that could not be restored).
     pub notices: Vec<String>,
     /// Bumped whenever something changes, so the UI knows to redraw.
@@ -103,6 +103,13 @@ impl Watcher {
         }
         self.update(|s| {
             s.reconcile = true;
+            s.recap=self.store.load(crate::recap::FILE);
+            if let Some(r)=history.last(){
+                if s.recap.as_ref().is_none_or(|x|x.started<r.started){
+                    s.recap=None;
+                    s.last_game=Some(LastGame{preserved:false,record:r.clone(),before:r.reference(&history).cloned(),trial_number:None,usual:None});
+                }
+            }
             s.history = history;
             s.notices
                 .extend(errs.into_iter().map(|e| format!("Could not restore after last crash: {e}")));
@@ -122,7 +129,10 @@ impl Watcher {
             if let Some(cmd) = command {
                 judged = None;
                 // A settings restart is not a completed game or a valid benchmark.
-                drop(capture.take());
+                if let Some(s)=current.as_ref(){
+                    let interrupted=s.alive(&*self.pf).then_some(if matches!(cmd,Command::Stop){"session-quit"}else{"session-reset"});
+                    self.finish_capture(s,capture.take(),interrupted);
+                }
                 monitor = None;
                 let mut errs = if let Some(s) = current.take() {
                     s.end(&*self.pf, &self.store)
@@ -184,6 +194,18 @@ impl Watcher {
                 s.tick(&*self.pf);
                 let sample = monitor.get_or_insert_with(crate::performance::Monitor::new).read(&*self.pf, s.pid);
                 s.summary.add(sample);
+                s.ram_end=sample.available_mb;
+                let elapsed=s.started.elapsed().as_secs();
+                if elapsed>=s.checkpoint {
+                    s.checkpoint=elapsed+60;
+                    #[cfg(windows)]
+                    let stats=capture.as_ref().map(|c|c.stats()).unwrap_or_default();
+                    #[cfg(not(windows))]
+                    let stats=crate::frames::FrameStats::default();
+                    let snap=crate::recap::Recap::build(s,&stats,"checkpoint");
+                    if let Err(e)=self.store.save(crate::recap::FILE,&snap){crate::log_line(&e);}
+                    self.update(|sh|sh.recap=Some(snap));
+                }
                 #[cfg(windows)]
                 let flows = capture.as_ref().map(|c| c.take_flows()).unwrap_or_default();
                 #[cfg(not(windows))]
@@ -210,7 +232,7 @@ impl Watcher {
             }
             let s = current.take().unwrap();
             *monitor = None;
-            self.finish_capture(&s, capture.take());
+            self.finish_capture(&s, capture.take(),None);
             let mut errs = s.end(&*self.pf, &self.store);
             let cfg = self.config.lock().unwrap().clone();
             if !cfg.enabled() || cfg.tier() == crate::config::Tier::Free {
@@ -294,6 +316,7 @@ impl Watcher {
         s.context = crate::performance::context(&game.exe_path, &gpu);
         let icon = self.pf.exe_icon(&game.exe_path, 64);
         *capture = start_capture(fg.pid);
+        cfg_snapshot.event(if capture.is_some(){"capture-started"}else{"capture-start-failed"});
         let history: Vec<crate::frames::Record> = self.store.load(HISTORY).unwrap_or_default();
         let usual = crate::frames::usual(&history, &crate::platform::file_name_lower(&game.exe_path));
         let fps = capture.as_ref().map(capture_fps);
@@ -327,7 +350,7 @@ type Capture = ();
 
 #[cfg(windows)]
 fn start_capture(pid: u32) -> Option<Capture> {
-    crate::frames::PresentCapture::start(pid).ok()
+    crate::frames::PresentCapture::start(pid).map_err(|e|crate::log_line(&e)).ok()
 }
 #[cfg(not(windows))]
 fn start_capture(_pid: u32) -> Option<Capture> {
@@ -360,25 +383,28 @@ fn capture_fps(_c: &Capture) -> Fps {
 }
 
 impl Watcher {
-    /// Stop counting frames and keep the session in the history if it was long enough.
-    fn finish_capture(&self, s: &Session, capture: Option<Capture>) {
-        let unavailable = || {
-            self.update(|sh| {
-                sh.last_game = None;
-                sh.missing_trial = s.trial_number;
-            })
-        };
-        let Some(c) = capture else { return unavailable() };
+    fn finish_capture(&self,s:&Session,capture:Option<Capture>,interrupted:Option<&'static str>){
+        let available=capture.is_some();
         #[cfg(windows)]
-        let stats = c.finish();
+        let stats=capture.map(|c|c.finish()).unwrap_or_default();
         #[cfg(not(windows))]
-        let stats = {
-            let _ = c;
-            crate::frames::FrameStats::default()
+        let stats=crate::frames::FrameStats::default();
+        self.record_result(s, &stats, available,interrupted);
+    }
+
+    fn record_result(&self,s:&Session,stats:&crate::frames::FrameStats,available:bool,interrupted:Option<&'static str>){
+        let partial=|reason:&'static str|{
+            let snap=crate::recap::Recap::build(s,stats,reason);
+            let err=self.store.save(crate::recap::FILE,&snap).err();
+            let cfg=self.config.lock().unwrap().clone();
+            cfg.event(reason);
+            cfg.event(if err.is_some(){"recap-write-error"}else{"recap-ready"});
+            self.update(|sh|{
+                if let Some(e)=err{sh.notices.push(e);}
+                sh.recap=Some(snap);sh.last_game=None;sh.report_id+=1;
+            });
         };
-        if stats.frames < 600 {
-            return unavailable();
-        }
+        if let Some(reason)=crate::recap::cause(interrupted,available.then_some(stats.frames)){return partial(reason)}
         let exe = crate::platform::file_name_lower(&s.game.exe_path);
         let started = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -425,8 +451,13 @@ impl Watcher {
         }
         if let Err(err) = self.store.save(HISTORY, &history) {
             self.update(|sh| sh.notices.push(format!("Could not save report. Trial preserved. {err}")));
-            return;
+            return partial("report-write-error");
         }
+        self.store.remove(crate::recap::FILE);
+        let tracking=self.config.lock().unwrap().clone();
+        tracking.event("report-ready");
+        if record.minutes>=1. && !record.context.is_empty(){tracking.event(if record.baseline{"baseline-ready"}else{"measured-run"});}
+        if before.is_some(){tracking.event("comparison-ready");}
         let mut charged = None;
         let mut errors = vec![];
         if qualifies(s.trial_number, record.minutes, record.frames, s.pro_applied(&self.catalog)) {
@@ -458,6 +489,7 @@ impl Watcher {
         }
         self.update(|sh| {
             sh.notices.extend(errors);
+            sh.recap=None;
             sh.history = history;
             sh.report_id += 1;
             sh.reconcile |= expired;
@@ -521,4 +553,37 @@ fn charges_only_measured_pro_runs() {
     assert!(!qualifies(Some(2), 10., 599, true));
     assert!(!qualifies(Some(3), 10., 50000, false));
     assert!(qualifies(Some(3), 5., 600, true));
+}
+
+#[test]
+fn report_pipeline_without_window() {
+    let store=Store::temp();
+    let pf=Arc::new(crate::platform::mock::MockPlatform::new());
+    let cfg=Config::default();
+    let w=Watcher{
+        pf:pf.clone(),catalog:Catalog::builtin(),db:GameDb::builtin(),tags:Arc::new(SteamGenres::default()),
+        config:Arc::new(Mutex::new(cfg.clone())),shared:Default::default(),
+        per_game:Arc::new(Mutex::new(crate::pergame::PerGame::load(&store))),
+        store:store.clone(),on_change:Box::new(||{}),
+    };
+    let game=GameInfo{name:"CS2".into(),genre:None,exe_path:"cs2.exe".into(),source:crate::games::Source::Known};
+    let mut s=Session::start(&*pf,&w.catalog,&cfg,&store,&mut w.per_game.lock().unwrap(),game,2);
+    s.trial_number=Some(1);
+    let mut frames=crate::frames::FrameStats::default();
+    w.record_result(&s,&frames,false,None);
+    assert_eq!(store.load::<crate::recap::Recap>(crate::recap::FILE).unwrap().reason,"capture-unavailable");
+    w.record_result(&s,&frames,true,None);
+    assert_eq!(w.shared.lock().unwrap().recap.as_ref().unwrap().reason,"capture-empty");
+    for _ in 0..599{frames.add(16.);}
+    w.record_result(&s,&frames,true,None);
+    assert_eq!(store.load::<crate::recap::Recap>(crate::recap::FILE).unwrap().frames,599);
+    for _ in 0..19000{frames.add(16.);}
+    w.record_result(&s,&frames,true,Some("session-quit"));
+    assert!(!store.path(HISTORY).exists());
+    assert_eq!(w.config.lock().unwrap().sessions_played,0);
+    w.record_result(&s,&frames,true,None);
+    assert_eq!(store.load::<Vec<crate::frames::Record>>(HISTORY).unwrap().len(),1);
+    assert!(!store.path(crate::recap::FILE).exists());
+    assert_eq!(w.shared.lock().unwrap().report_id,5);
+    let _=s.end(&*pf,&store);
 }

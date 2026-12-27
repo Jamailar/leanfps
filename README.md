@@ -284,3 +284,14 @@ bottom bar on, scaled independently per metric. P99 uses the 1% low frame
 time bucket. RAM availability and CPU usage cover the whole PC. Optional
 1.1.1.1 probes need five replies per run and cannot measure game packet loss.
 The copy button only writes the comparison to your clipboard.
+
+## Single-session feedback (0.5.1)
+
+Home shows the last completed session. Performance also shows a running
+snapshot after about ten seconds, updated about once per minute. The game
+process must exit to finalize a run. Short or interrupted captures stay in
+the latest snapshot only, separate from benchmarks and trial accounting.
+If no frames arrive, the app reports available system samples and explains
+why FPS is missing. The latest snapshot is stored locally in latest-session.json.
+Using Settings to opt in enables anonymous build, report-stage and checkout
+diagnostics. A first opted-in open can be an existing user updating the app.
