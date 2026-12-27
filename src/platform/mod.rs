@@ -102,9 +102,13 @@ pub struct MemoryInfo {
     pub standby_mb: Option<u64>,
 }
 
+mod inventory;
+use inventory::Inventory;
+
 /// Hardware and OS security snapshot for local open-world readiness checks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HardwareInfo {
+    pub inventory: Inventory,
     pub gpu_name: String,
     pub gpu_vram_mb: u64,
     pub total_ram_mb: u64,

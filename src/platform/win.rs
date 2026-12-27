@@ -473,7 +473,11 @@ impl Platform for WinPlatform {
     }
 
     fn hardware_info(&self) -> HardwareInfo {
-        let (gpu_name, gpu_vram_mb) = primary_gpu_info();
+        let mut inventory = super::inventory::read();
+        if let Ok(Some(RegData::Sz(cpu))) = self.reg_get("HKLM\\HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0", "ProcessorNameString") {
+            inventory.cpu = cpu.trim().to_owned();
+        }
+        let (gpu_name, gpu_vram_mb) = primary_gpu_info(&mut inventory.adapters);
         let total_ram_mb = self.memory_info().map(|m| m.total_mb).unwrap_or(0);
         let system_drive_ssd = query_system_drive_ssd();
         let memory_integrity_on = match self.reg_get(
@@ -483,7 +487,7 @@ impl Platform for WinPlatform {
             Ok(Some(RegData::Dword(v))) => Some(v == 1),
             _ => None,
         };
-        HardwareInfo { gpu_name, gpu_vram_mb, total_ram_mb, system_drive_ssd, memory_integrity_on }
+        HardwareInfo { inventory, gpu_name, gpu_vram_mb, total_ram_mb, system_drive_ssd, memory_integrity_on }
     }
 
     fn cpu_sets(&self) -> Vec<CpuSet> {
@@ -526,7 +530,7 @@ impl Platform for WinPlatform {
 }
 
 /// Query the hardware adapter with the largest dedicated VRAM via DXGI, skipping software adapters.
-fn primary_gpu_info() -> (String, u64) {
+fn primary_gpu_info(adapters: &mut Vec<(String,u64,u16)>) -> (String, u64) {
     use ::windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1, DXGI_ADAPTER_FLAG_SOFTWARE};
     let Ok(factory) = (unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }) else {
         return (String::new(), 0);
@@ -540,9 +544,11 @@ fn primary_gpu_info() -> (String, u64) {
             continue;
         }
         let vram_mb = (desc.DedicatedVideoMemory as u64) / (1024 * 1024);
+        let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
+        let name = String::from_utf16_lossy(&desc.Description[..len]).trim().to_string();
+        adapters.push((name.clone(), vram_mb, desc.SubSysId as u16));
         if vram_mb > best_vram || best_name.is_empty() {
-            let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
-            best_name = String::from_utf16_lossy(&desc.Description[..len]).trim().to_string();
+            best_name = name;
             best_vram = vram_mb;
         }
     }

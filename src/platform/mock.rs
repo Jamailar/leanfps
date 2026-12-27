@@ -218,6 +218,7 @@ impl Platform for MockPlatform {
     fn hardware_info(&self) -> HardwareInfo {
         self.with(|s| {
             s.hardware.clone().unwrap_or_else(|| HardwareInfo {
+                inventory: Default::default(),
                 gpu_name: "Mock RTX 4070".into(),
                 gpu_vram_mb: 12288,
                 total_ram_mb: s.total_mb,

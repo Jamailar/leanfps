@@ -233,7 +233,7 @@ impl App {
             let sh = self.shared.lock().unwrap();
             (sh.hardware.clone(), sh.session.as_ref().map(|v| v.sample), sh.history.clone())
         };
-        if let Some(hw) = hw {
+        if let Some(hw) = hw.as_ref() {
             card(ui, |ui| {
                 ui.strong(if hw.gpu_name.is_empty() {
                     "Graphics adapter unavailable"
@@ -253,7 +253,7 @@ impl App {
         }
         ui.add_space(10.);
         self.test_panel(ui, playing);
-        self.compatibility.show(ui);
+        self.compatibility.show(ui, hw.as_ref(), &self.store);
         let snap=self.shared.lock().unwrap().recap.clone();
         if let Some(x)=&snap{recap(ui,x);}
         if history.is_empty() {

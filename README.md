@@ -301,3 +301,9 @@ diagnostics. A first opted-in open can be an existing user updating the app.
 Performance → GPU, PSU & cable compatibility. The optional local checker compares user-selected part numbers and measured clearances, even offline. No hardware inventory leaves the device. A match covers only the published checks. No wiring advice, electrical testing or automatic power changes. Open the manufacturer links before purchase.
 
 The dated snapshot in data/compatibility.json is also shipped by the LeanFPS site (src/content/compatibility.json). Keep both snapshots identical. Review manufacturer manuals and product pages together before changing a part. Only reviewed Corsair direct cable families 4 and 5 are handled. Check the explicit exceptions for 5090 and 5070 and run the parts test and the site compatibility tests together.
+
+## Local hardware suggestions (0.7.0)
+
+Performance → GPU, PSU & cable compatibility. The Windows snapshot uses DXGI to list hardware adapters, local CPU information and optional SMBIOS system, board, chassis and power supply hints. It never treats a chipset or a wattage as proof of an exact part. An unreported PSU or case must be identified by its label. No serial, asset tag or UUID is decoded. Local saving is explicit, stores only selected catalog keys and never restores connection or clearance confirmations.
+
+The two sites of evaluation use the same dated file. 70 graphics cards, 67 power supplies, 25 cable variants and 38 cases have different depths of coverage. Unverified paths stay open for review. No cross-brand cable approval. Recheck the manufacturer references before buying or installing. The case limit is an upper bound, never an automatic fit result.

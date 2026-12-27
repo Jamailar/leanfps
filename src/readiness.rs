@@ -218,6 +218,7 @@ mod tests {
         e.apply("game_dvr_off").unwrap();
         e.apply("windowed_flip_model").unwrap();
         let hw = HardwareInfo {
+            inventory: Default::default(),
             gpu_name: "RTX 4080".into(),
             gpu_vram_mb: 16384,
             total_ram_mb: 32768,
@@ -233,6 +234,7 @@ mod tests {
     fn mid_range_pc_shows_actionable_hags_and_16gb_ram_info() {
         let (e, _) = test_engine();
         let hw = HardwareInfo {
+            inventory: Default::default(),
             gpu_name: "RTX 4060".into(),
             gpu_vram_mb: 8192,
             total_ram_mb: 16384,
@@ -259,6 +261,7 @@ mod tests {
     fn hdd_low_vram_and_low_ram_warn() {
         let (e, _) = test_engine();
         let hw = HardwareInfo {
+            inventory: Default::default(),
             gpu_name: "GTX 1650".into(),
             gpu_vram_mb: 4096,
             total_ram_mb: 8192,
