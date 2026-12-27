@@ -134,6 +134,7 @@ impl App {
                         self.track("store-error");
                     }
                     let paid = msg.starts_with("Payment confirmed");
+                    if polling && self.shop.message!=msg {self.track(if paid{"activation-error"}else{"order-check-error"});}
                     if paid {
                         self.payment_received();
                     }
@@ -152,7 +153,7 @@ impl App {
                     self.track(if p.family { "checkout-family" } else { "checkout-pro" });
                     self.shop.next = Some(Instant::now() + Duration::from_secs(3));
                     if self.shop.panel == Panel::Plans && !self.shared.lock().unwrap().session.is_some() {
-                        open_url(&p.url);
+                        self.open_payment(&p.url);
                     }
                     self.shop.pending = Some(p);
                 }
@@ -177,7 +178,8 @@ impl App {
                             }),
                     );
                 }
-                Ok(Reply::Closed) => {
+                Ok(Reply::Closed(reason)) => {
+                    self.track(reason);
                     self.track("desktop-checkout-closed");
                     Pending::clear();
                     self.shop.pending = None;
@@ -349,6 +351,14 @@ impl App {
             self.save_config();
         }
     }
+    fn open_payment(&mut self,url:&str){
+        #[cfg(windows)]
+        let opened=crate::platform::win::launch_url(url);
+        #[cfg(not(windows))]
+        let opened={open_url(url);true};
+        self.track(if opened{"checkout-browser-requested"}else{"checkout-browser-failed"});
+        if !opened{self.shop.message="Browser could not open. Check your default browser and use Continue in Stripe to retry this order.".into();}
+    }
     fn payment_received(&mut self) {
         if let Some(p) = &mut self.shop.pending {
             if !p.paid {
@@ -369,13 +379,16 @@ impl App {
                 "Complete payment in Stripe. LeanFPS checks the order and activates this PC automatically. You can close this panel.",
             );
             }
+            if !p.paid {
+                ui.small("Payment methods depend on your region. If charged, check your inbox before trying again. Support: contact@leanfps.com");
+            }
             if !p.paid
                 && !self.shop.message.starts_with("Payment confirmed")
                 && p.valid()
                 && primary_button(ui, "Continue in Stripe ↗").clicked()
             {
                 self.track("checkout-resume");
-                open_url(&p.url);
+                self.open_payment(&p.url);
             }
             if ui.add_enabled(!self.shop.busy(), egui::Button::new("Check payment now")).clicked() {
                 self.shop.next = None;
@@ -406,7 +419,7 @@ impl App {
             return;
         }
         ui.heading("Choose your plan");
-        ui.label("Same Pro features · One-time payment · 14-day refund");
+        ui.label("One payment · No renewal · 14-day refund");
         ui.small("Game presets, adaptive cloud limits, background controls and laptop protection.");
         ui.add_space(8.);
         for o in self.shop.offers.clone() {

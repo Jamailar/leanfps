@@ -790,14 +790,15 @@ pub fn epic_manifests() -> Option<std::path::PathBuf> {
     p.is_dir().then_some(p)
 }
 
-pub fn open_url(url: &str) {
+pub fn open_url(url: &str) {let _=launch_url(url);}
+pub fn launch_url(url:&str)->bool{
     use ::windows::Win32::UI::Shell::ShellExecuteW;
     use ::windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     if !(url.starts_with("https://")) {
-        return;
+        return false;
     }
     unsafe {
-        ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+        ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL).0 as isize > 32
     }
 }
 

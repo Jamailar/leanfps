@@ -35,6 +35,7 @@ fn is_access_denied(err: &str) -> bool {
 }
 
 pub struct Session {
+    pub ram_start:Option<f64>,pub ram_end:Option<f64>,pub checkpoint:u64,pub birth:Option<u64>,
     pub link: crate::link::Tracker,
     pub network: crate::network::Guard,
     background: Option<Action>,
@@ -90,6 +91,7 @@ impl Session {
             last_stutters: 0,
             bursts: 0,
             game_profile: false,
+            ram_start:pf.memory_info().ok().map(|m|m.avail_mb as f64),ram_end:None,checkpoint:10,birth:pf.birth(pid).ok(),
             baseline: !cfg.enabled(),
             summary: Default::default(),
             context: String::new(),
@@ -393,7 +395,12 @@ impl Session {
     }
 
     pub fn alive(&self, pf: &dyn Platform) -> bool {
-        pf.is_alive(self.pid)
+        if pf.is_alive(self.pid){
+            return !matches!((self.birth,pf.birth(self.pid)),(Some(a),Ok(b)) if a!=b);
+        }
+        // Protected games can deny a process query even when still running.
+        let exe=crate::platform::file_name_lower(&self.game.exe_path);
+        pf.processes().is_ok_and(|ps|ps.iter().any(|p|p.pid==self.pid && p.exe_name.eq_ignore_ascii_case(&exe)))
     }
 
     /// Revert everything, newest first. Returns errors (already logged nowhere else).

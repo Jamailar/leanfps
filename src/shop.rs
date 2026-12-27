@@ -33,7 +33,7 @@ pub enum Reply {
     Catalog(Vec<Offer>),
     Started(Pending),
     Waiting(bool),
-    Closed,
+    Closed(&'static str),
     Active(State),
     Sent,
     Login(Account),
@@ -180,7 +180,7 @@ fn decision(p: &Pending, v: &Value) -> Res<Decision> {
         }
         return Ok(Decision::Activate(field(&v["license"], "license_key")?));
     }
-    if matches!(
+    if !p.paid && matches!(
         v["payment_status"].as_str(),
         Some("CLOSED" | "FAILED" | "EXPIRED" | "CANCELED" | "CANCELLED")
     ) {
@@ -196,7 +196,7 @@ pub fn activate(l: &Licenses, key: &str, email: &str) -> Res<Reply> {
 }
 pub fn poll(p: Pending, l: &Licenses) -> Res<Reply> {
     if !p.valid() {
-        return Ok(Reply::Closed);
+        return Ok(Reply::Closed("order-timeout"));
     }
     let v = api(
         &format!("licenses/checkout/{}", p.no),
@@ -207,7 +207,8 @@ pub fn poll(p: Pending, l: &Licenses) -> Res<Reply> {
         Decision::Wait => Ok(Reply::Waiting(
             p.paid || matches!(v["payment_status"].as_str(), Some("PAID" | "SUCCESS" | "SUCCEEDED")),
         )),
-        Decision::Closed => Ok(Reply::Closed),
+        Decision::Closed => Ok(Reply::Closed(match v["payment_status"].as_str(){
+            Some("FAILED")=>"order-failed",Some("EXPIRED")=>"order-expired",Some("CANCELED"|"CANCELLED")=>"order-canceled",_=>"order-closed"})),
         Decision::Activate(key) => {
             activate(l, &key, &p.email).map_err(|msg| format!("Payment confirmed. {msg} Use Enter key with your receipt if needed."))
         }

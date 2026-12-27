@@ -137,10 +137,18 @@ impl App {
             self.reports.last = sh.report_id;
             sh.last_game.clone()
         };
-        let Some(game) = report else { return };
+        let Some(game) = report else {
+            let snap=self.shared.lock().unwrap().recap.clone();
+            if let Some(x)=snap{
+                if !matches!(x.reason.as_str(),"session-reset"|"session-quit") && self.config.lock().unwrap().report_notifications{
+                    self.tray.report(&format!("{} · Session snapshot. {}",x.name,x.help()));
+                }
+            }
+            return
+        };
         let r=game.record;
-        self.track("report-ready");
-        if r.minutes>=1. && !r.context.is_empty(){self.track(if r.baseline{"baseline-ready"}else{"measured-run"});}
+
+
         self.shop.report=Some(Instant::now());
         self.reports.selected = None;
         self.reports.filter.clear();
@@ -163,7 +171,7 @@ impl App {
         if let Some(b)=game.before {
             let rows=crate::impact::rows(&b,&r);
             message=format!("{} · 1% low {} · Stutters/min {}. Open Performance.",r.name,rows[0].change,rows[1].change);
-            self.track("comparison-ready");
+
         }
         if self.config.lock().unwrap().report_notifications {
             self.tray.report(&message);
@@ -245,8 +253,11 @@ impl App {
         }
         ui.add_space(10.);
         self.test_panel(ui, playing);
+        let snap=self.shared.lock().unwrap().recap.clone();
+        if let Some(x)=&snap{recap(ui,x);}
         if history.is_empty() {
-            ui.label("Play a detected game and exit to see a report. Short captures under 600 frames are discarded.");
+            if snap.is_some(){return}
+            ui.label("Play a detected game and exit to see a report. Short captures stay separate from benchmarks.");
             return;
         }
         let matches =
@@ -735,4 +746,22 @@ impl App {
         ui.small("If unavailable, use Steam → Downloads, Epic → Download Settings, or Battle.net → Settings → Downloads. Limit updates below your measured download speed.");
     });
     }
+}
+
+pub(super) fn recap(ui:&mut Ui,s:&crate::recap::Recap){
+    card(ui,|ui|{
+        ui.heading(format!("{} · Session snapshot",s.name));
+        ui.small(format!("{}m {}s · {} frames · {}",s.seconds/60,s.seconds%60,s.frames,elapsed(s.started)));
+        if let Some(f)=s.fps{ui.strong(format!("{f:.1} average FPS · {} stutters",s.hitches));}
+        if let Some(f)=s.low{ui.label(format!("{f:.1} FPS in 1% lows"));}
+        ui.label(format!("{} active changes · {} background actions · {} memory trims",s.actions,s.quiet,s.purges));
+        let a=s.summary.average();
+        if let Some(cpu)=a.cpu{ui.label(format!("Average PC CPU {cpu:.1}%"));}
+        if let (Some(x),Some(y))=(s.ram_start,s.ram_end){
+            ui.label(format!("Available RAM {x:.0} → {y:.0} MB · whole PC"));
+        }
+        if let Some(ping)=s.link.avg(){ui.label(format!("Probe {ping:.1} ms · {} missed of {} attempts",s.link.missed,s.link.attempts));}
+        ui.small(s.help());
+        if s.trial{ui.small("Trial preserved. This snapshot does not count as a benchmark.");}
+    });
 }
