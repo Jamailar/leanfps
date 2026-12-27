@@ -1,0 +1,134 @@
+{
+  "checked": "2026-12-28",
+  "gpu": {
+    "5080": {
+      "name": "RTX 5080 Founders Edition",
+      "watts": 850,
+      "pin": 450,
+      "dim": [
+        304,
+        137,
+        61,
+        36
+      ],
+      "cpu": "9950X",
+      "warning": "",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/",
+      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5080-user-guide-r2.pdf"
+    },
+    "4080": {
+      "name": "RTX 4080 SUPER Founders Edition",
+      "watts": 750,
+      "pin": 450,
+      "dim": [
+        304,
+        137,
+        61,
+        36
+      ],
+      "cpu": "5900X",
+      "warning": "",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4080-family/",
+      "guide": "https://www.nvidia.com/content/geforce-gtx/GEFORCE_RTX_4080_SUPER_User_Guide_Rev1.pdf"
+    },
+    "5090": {
+      "name": "RTX 5090 Founders Edition",
+      "watts": 1000,
+      "pin": 600,
+      "dim": [
+        304,
+        137,
+        61,
+        0
+      ],
+      "cpu": "9950X",
+      "warning": "R2 lists 1000 W and 600 W. The installation page lists 850 W and 450 W. Confirm with NVIDIA before buying.",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5090-user-guide-r2.pdf"
+    },
+    "5070": {
+      "name": "RTX 5070 Founders Edition",
+      "watts": 650,
+      "pin": 360,
+      "dim": [
+        244,
+        112,
+        41,
+        0
+      ],
+      "cpu": "9950X",
+      "warning": "R2 specifies a 360 W cable and 244 mm clearance. The family table lists 300 W and a 242 mm card. Confirm routing and the cable with NVIDIA.",
+      "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070-family/",
+      "guide": "https://www.nvidia.com/content/geforce-gtx/geforce-rtx-5070-user-guide-r2.pdf"
+    },
+    "msi": {
+      "name": "MSI RTX 5080 16G VENTUS 3X OC",
+      "watts": 850,
+      "pin": 0,
+      "dim": [
+        303,
+        121,
+        49,
+        0
+      ],
+      "cpu": "",
+      "warning": "MSI lists one 16-pin input and recommends ATX 3.1. Confirm cable rating and routing with MSI.",
+      "url": "https://www.msi.com/Graphics-Card/GeForce-RTX-5080-16G-VENTUS-3X-OC/Specification",
+      "guide": ""
+    }
+  },
+  "psu": {
+    "0199": {
+      "name": "RM750x · CP-9020199-NA",
+      "watts": 750,
+      "family": 4,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020199-na/rmx-series-rm750x-750-watt-80-plus-gold-fully-modular-atx-psu-cp-9020199-na"
+    },
+    "0200": {
+      "name": "RM850x · CP-9020200-NA",
+      "watts": 850,
+      "family": 4,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020200-na/rmx-series-rm850x-850-watt-80-plus-gold-fully-modular-atx-psu-cp-9020200-na"
+    },
+    "0201": {
+      "name": "RM1000x · CP-9020201-NA",
+      "watts": 1000,
+      "family": 4,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020201-na/rmx-series-rm1000x-1000-watt-80-plus-gold-fully-modular-atx-psu-cp-9020201-na"
+    },
+    "0252": {
+      "name": "RM850x SHIFT · CP-9020252-NA",
+      "watts": 850,
+      "family": 5,
+      "url": "https://www.corsair.com/us/en/p/psu/cp-9020252-na/rm850x-shift-850-watt-80-plus-gold-fully-modular-atx-psu-cp-9020252-na"
+    }
+  },
+  "cable": {
+    "0284": {
+      "name": "Corsair CP-8920284 · Type 4",
+      "family": 4,
+      "watts": 600,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920284/600w-pcie-5-0-12v-2x6-type-4-psu-power-cable-cp-8920284"
+    },
+    "0427": {
+      "name": "Corsair CP-8920427 · Type 5",
+      "family": 5,
+      "watts": 600,
+      "url": "https://www.corsair.com/us/en/p/pc-components-accessories/cp-8920427/elite-premium-individually-sleeved-2x-8-pin-to-pcie-12v-2x6-600w-cable-type-5-black-cp-8920427"
+    }
+  },
+  "extra": {
+    "normal": {
+      "name": "WireView Pro II · TG-WV-P2-H19N",
+      "url": "https://www.thermal-grizzly.com/en/wireview-pro-ii-gpu/s-tg-wv-p2",
+      "note": "Verify Normal vs Reverse orientation and cooler clearance using the drawing."
+    },
+    "wired": {
+      "name": "WireView Pro II Wired · TG-WV-P2-H19W",
+      "url": "https://www.thermal-grizzly.com/en/wireview-pro-ii-gpu/s-tg-wv-p2-h19w",
+      "note": "Check the separate mount and 40 cm cable path. A supported connector alone cannot verify fit."
+    }
+  },
+  "family": "https://help.corsair.com/hc/en-us/articles/12841197122829-Type-5-Cables-Are-they-backwards-compatible",
+  "shift": "https://ir.corsair.com/node/9421/pdf"
+}

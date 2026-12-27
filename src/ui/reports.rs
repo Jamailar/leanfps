@@ -253,6 +253,7 @@ impl App {
         }
         ui.add_space(10.);
         self.test_panel(ui, playing);
+        self.compatibility.show(ui);
         let snap=self.shared.lock().unwrap().recap.clone();
         if let Some(x)=&snap{recap(ui,x);}
         if history.is_empty() {

@@ -184,7 +184,7 @@ impl Config {
     }
     pub fn startup_event(&mut self){
         if !self.usage_events{return}
-        self.event("build-0.5.1");
+        self.event(concat!("build-", env!("CARGO_PKG_VERSION")));
         if !self.activation_seen{
             self.activation_seen=true;
             self.event("first-opt-in-open");
